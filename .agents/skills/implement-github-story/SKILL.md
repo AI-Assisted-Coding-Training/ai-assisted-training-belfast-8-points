@@ -1,0 +1,64 @@
+---
+name: implement-github-story
+description: Implement a backlog ticket end to end by its GitHub issue number (e.g. "implement #7"). Fetches the ticket from the Planning Poker GitHub Project, drafts a plan, reviews it, implements it in index.html, then hands off to the create-pull-request skill. Use whenever the user asks to implement, build, deliver or work on a ticket/story/issue.
+---
+
+# Implement
+
+Deliver one backlog ticket: **fetch → plan → review → implement → pull request**.
+
+## Core Rules
+
+1. **Repo guard.** Only operate on `AI-Assisted-Coding-Training/ai-assisted-training-belfast-8-points` (`gh repo view --json nameWithOwner -q .nameWithOwner`). Otherwise stop.
+2. **Ticket is the source of truth for scope.** Don't invent requirements. If acceptance criteria are missing or ambiguous, ask in chat before planning.
+3. **Follow AGENTS.md.** Single `index.html` (inline HTML/CSS/vanilla JS), no frameworks, no build step, no backend. Backend behaviour comes only from `docs/api-contract.md`.
+4. **Approval gates.** Stop and wait for the user to reply **`approve`** (a) after showing the reviewed plan, before touching code, and (b) inside the `create-pull-request` skill before commit/push/PR. Reading from GitHub needs no approval.
+5. **Ask questions in chat, not via question tools** (consistent with other skills here).
+6. **Never work on `main`.** Use a feature branch named `<issue-number>-<short-slug>` (create it after plan approval).
+
+## Step 1 — Fetch the ticket
+
+Project: https://github.com/orgs/AI-Assisted-Coding-Training/projects/23/views/1 (org and number come from `.backlog/config.json`).
+
+1. Get the issue number `N` from the user (accept `7` or `#7`). If missing, ask.
+2. Read the issue (read-only):
+   ```bash
+   gh issue view N --repo AI-Assisted-Coding-Training/ai-assisted-training-belfast-8-points --json number,title,body,state,labels,url,assignees
+   ```
+3. Confirm it is on project 23 and read its status/fields:
+   ```bash
+   gh project item-list 23 --owner AI-Assisted-Coding-Training --limit 200 --format json
+   ```
+   Match on `content.number == N`. If `gh` lacks the project scope, tell the user to run `gh auth refresh -s read:project`. If the issue isn't on the project, say so and ask whether to continue.
+4. If it is an Epic (has sub-issues), tell the user and ask which Story to implement; don't implement a whole Epic at once.
+5. Optionally reuse the `backlog-assistant` fetch workflow, which saves the ticket to `.backlog/tickets/`.
+6. Summarise: title, URL, status, acceptance criteria. Flag blockers or gaps.
+
+## Step 2 — Plan
+
+1. Read `AGENTS.md`, `docs/api-contract.md` (if the ticket touches the backend) and the current `index.html`.
+2. Draft a plan containing:
+   - **Goal** – one sentence tied to the ticket.
+   - **Acceptance criteria → implementation mapping** – each criterion and how it will be met.
+   - **Changes** – sections of `index.html` (markup, CSS, JS) to add/modify; any other files (and whether the "Stage site" step of `.github/workflows/deploy-pages.yml` needs updating).
+   - **Verification** – how each criterion will be checked in a browser (and any scripted checks).
+   - **Risks / open questions.**
+
+## Step 3 — Review the plan
+
+1. Critically review the plan against: ticket acceptance criteria (nothing missing, nothing extra), AGENTS.md architecture rules, the API contract (message shapes, errors, reconnect semantics), accessibility (keyboard, focus, labels), and error/empty/loading states.
+2. For non-trivial tickets, get a second opinion from the `rubber-duck` agent, passing the plan and ticket text.
+3. Revise the plan with the findings and list what changed in review.
+4. Show the final plan and review notes in chat and **wait for `approve`**.
+
+## Step 4 — Implement
+
+1. Create the branch `<N>-<slug>` from up-to-date `main`.
+2. Implement exactly the approved plan in `index.html`. Keep it a single file; if another file is required, add it to the "Stage site" step of `deploy-pages.yml`.
+3. Verify: serve statically (e.g. `python3 -m http.server`) and exercise each acceptance criterion; check the browser console for errors. Stop any server you start. Fix issues and re-verify.
+4. If the work changes how future agents should work (new file/folder, dependency, URL scheme, process), update `AGENTS.md` in the same change.
+5. Report: criteria met, how verified, anything not verified.
+
+## Step 5 — Pull request
+
+Invoke the `create-pull-request` skill and follow it fully (its own approval gate, draft PR, `Closes #N`). Tell it the issue number `N` so it doesn't have to infer it. Then share the PR URL.
