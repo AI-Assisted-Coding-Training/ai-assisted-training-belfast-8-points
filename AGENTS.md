@@ -4,19 +4,22 @@ This repository is a training project worked on with an AI coding agent (GitHub 
 
 Feature scope, UI behaviour and acceptance criteria are **not** defined in this repo's code — they live in the project backlog (GitHub Issues / Project). Don't invent requirements; ask or check the backlog when scope is unclear.
 
-No application code exists yet in this repo — the single HTML file described below is the primary deliverable. The frontend is deployed to GitHub Pages, so the entry file's name/location must match whatever publishing source is configured for Pages (confirm before assuming `index.html` at the root).
+No application code existed originally; `index.html` (with `styles.css` and `app.js`) is the app and the primary deliverable. The frontend is deployed to GitHub Pages, so the entry file's name/location must match whatever publishing source is configured for Pages (confirm before assuming `index.html` at the root).
 
 ## Deployment
 
 - GitHub Pages is configured for **workflow** deploys (source: `main`, `/`). The entry file is `index.html` at the repo root.
-- `.github/workflows/deploy-pages.yml` deploys on every push to `main` (and manually via `workflow_dispatch`). It copies `index.html` into `_site/` and publishes it — **if you add another file the app needs (e.g. an asset), add it to the "Stage site" step.**
-- `index.html` currently holds a tongue-in-cheek "Coming Soon" placeholder; replace its contents when the real app is built (keep the single-file rule).
+- `.github/workflows/deploy-pages.yml` deploys on every push to `main` (and manually via `workflow_dispatch`). It copies `index.html`, `styles.css` and `app.js` into `_site/` and publishes them — **if you add another file the app needs (e.g. an asset), add it to the "Stage site" step.**
+- `index.html` is the real app entry (the "Coming Soon" placeholder has been replaced), with styles in `styles.css` and logic in `app.js`.
 
 ## Architecture
 
-- Build the entire application as a single HTML file containing all HTML, CSS, and JavaScript.
+- Build the app from exactly three static files at the repo root: `index.html` (markup), `styles.css` and `app.js`. Keep them as plain files linked with relative paths; the "Stage site" step in `deploy-pages.yml` copies all three, so add any new file the app needs there.
 - Do not use frameworks (such as React), build systems, bundlers, or preprocessors — use plain HTML, CSS, and vanilla JavaScript only.
 - There is no build step: changes are tested by opening the HTML file directly in a browser (or serving it statically).
+- **Room URL scheme:** the room ID lives in the query string, `?room=<id>` (works on GitHub Pages without rewrites). The share link never contains the participant's name. Room IDs are generated client-side as two 4-char lowercase alphanumeric segments (e.g. `xk29-4plm`).
+- **Theme:** prohibition-era speakeasy — walnut wall with a brass art-deco lattice and lamp glow, brass-gradient serif title, card-suit ornaments, brass-bordered panels, a green-felt room panel with a wooden rail, and brass avatar chips in the roster. It is static CSS only (no animation, which is out of scope until the relevant stories) and defined by CSS variables at the top of `styles.css`. The vampire/space "Coming Soon" look is explicitly out of scope per Epic #3 — don't reintroduce it.
+- **App structure (`app.js`):** three toggled views — landing (name + create/join), connecting, and room (code, share link, roster with Host/You badges). A per-connection `session` object is guarded by a token so events from superseded sockets are ignored. No automatic reconnect; a dropped connection shows a "previous vote not retained" notice with a manual Rejoin button (each reconnect is a new user per the API contract).
 
 ## Skills available
 
@@ -25,6 +28,7 @@ No application code exists yet in this repo — the single HTML file described b
 | `backlog-assistant` | Creating/refining Epics and Stories, breaking an Epic into Draft Stories, or fetching/syncing tickets with GitHub Issues and Projects. Never used to implement code. |
 | `grilling` | The user wants a plan, decision or idea stress-tested with rigorous questioning. |
 | `process-transcripts` | Workshop/meeting transcripts have been dropped in `transcripts/in/` and need turning into structured summaries in `transcripts/out/`. |
+| `implement-github-story` | Implementing a backlog ticket by GitHub issue number: fetches it from Project 23, plans, reviews the plan, implements in `index.html`, then calls `create-pull-request`. |
 | `create-pull-request` | Opening/creating/raising a pull request for the current branch against `main`, with a structured, diff-grounded description. |
 
 ## Tips for AI agents
