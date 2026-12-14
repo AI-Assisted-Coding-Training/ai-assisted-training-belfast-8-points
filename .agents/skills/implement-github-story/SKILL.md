@@ -11,7 +11,7 @@ Deliver one backlog ticket: **fetch → plan → review → implement → pull r
 
 1. **Repo guard.** Only operate on `AI-Assisted-Coding-Training/ai-assisted-training-belfast-8-points` (`gh repo view --json nameWithOwner -q .nameWithOwner`). Otherwise stop.
 2. **Ticket is the source of truth for scope.** Don't invent requirements. If acceptance criteria are missing or ambiguous, ask in chat before planning.
-3. **Follow AGENTS.md.** Single `index.html` (inline HTML/CSS/vanilla JS), no frameworks, no build step, no backend. Backend behaviour comes only from `docs/api-contract.md`.
+3. **Follow AGENTS.md.** Three static files (`index.html`, `styles.css`, `app.js`), no frameworks, no build step, no backend. Backend behaviour comes only from `docs/api-contract.md`.
 4. **Approval gates.** Stop and wait for the user to reply **`approve`** (a) after showing the reviewed plan, before touching code, and (b) inside the `create-pull-request` skill before commit/push/PR. Reading from GitHub needs no approval.
 5. **Ask questions in chat, not via question tools** (consistent with other skills here).
 6. **Never work on `main`.** Use a feature branch named `<issue-number>-<short-slug>` (create it after plan approval).
@@ -54,7 +54,7 @@ Project: https://github.com/orgs/AI-Assisted-Coding-Training/projects/23/views/1
 ## Step 4 — Implement
 
 1. Create the branch `<N>-<slug>` from up-to-date `main`.
-2. Implement exactly the approved plan in `index.html`. Keep it a single file; if another file is required, add it to the "Stage site" step of `deploy-pages.yml`.
+2. Implement exactly the approved plan in `index.html`. Keep to `index.html`, `styles.css` and `app.js`; if another file is required, add it to the "Stage site" step of `deploy-pages.yml`.
 3. Verify: serve statically (e.g. `python3 -m http.server`) and exercise each acceptance criterion; check the browser console for errors. Stop any server you start. Fix issues and re-verify.
 4. If the work changes how future agents should work (new file/folder, dependency, URL scheme, process), update `AGENTS.md` in the same change.
 5. Report: criteria met, how verified, anything not verified.

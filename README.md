@@ -36,5 +36,5 @@ The application is built as a static site and deployed to GitHub Pages.
 
 ## How we work
 
-- Build the entire application as a single HTML file containing all HTML, CSS, and JavaScript.
+- Build the app from three static files: `index.html`, `styles.css` and `app.js`.
 - Do not use frameworks (such as React), build systems, bundlers, or preprocessors — use plain HTML, CSS, and vanilla JavaScript only.
