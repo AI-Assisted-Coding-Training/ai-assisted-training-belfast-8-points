@@ -6,6 +6,12 @@ Feature scope, UI behaviour and acceptance criteria are **not** defined in this 
 
 No application code exists yet in this repo — the single HTML file described below is the primary deliverable. The frontend is deployed to GitHub Pages, so the entry file's name/location must match whatever publishing source is configured for Pages (confirm before assuming `index.html` at the root).
 
+## Deployment
+
+- GitHub Pages is configured for **workflow** deploys (source: `main`, `/`). The entry file is `index.html` at the repo root.
+- `.github/workflows/deploy-pages.yml` deploys on every push to `main` (and manually via `workflow_dispatch`). It copies `index.html` into `_site/` and publishes it — **if you add another file the app needs (e.g. an asset), add it to the "Stage site" step.**
+- `index.html` currently holds a tongue-in-cheek "Coming Soon" placeholder; replace its contents when the real app is built (keep the single-file rule).
+
 ## Architecture
 
 - Build the entire application as a single HTML file containing all HTML, CSS, and JavaScript.
