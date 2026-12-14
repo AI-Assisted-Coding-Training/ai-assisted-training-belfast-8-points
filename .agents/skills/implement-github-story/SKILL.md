@@ -1,6 +1,6 @@
 ---
 name: implement-github-story
-description: Implement a backlog ticket end to end by its GitHub issue number (e.g. "implement #7"). Fetches the ticket from the Planning Poker GitHub Project, drafts a plan, reviews it, implements it in index.html, then hands off to the create-pull-request skill. Use whenever the user asks to implement, build, deliver or work on a ticket/story/issue.
+description: Implement a backlog ticket end to end from its GitHub issue URL (e.g. "implement https://github.com/AI-Assisted-Coding-Training/ai-assisted-training-belfast-8-points/issues/7"). Fetches the ticket from the Planning Poker GitHub Project, drafts a plan, reviews it, implements it, then hands off to the create-pull-request skill. Use whenever the user asks to implement, build, deliver or work on a ticket/story/issue.
 ---
 
 # Implement
@@ -20,7 +20,7 @@ Deliver one backlog ticket: **fetch → plan → review → implement → pull r
 
 Project: https://github.com/orgs/AI-Assisted-Coding-Training/projects/23/views/1 (org and number come from `.backlog/config.json`).
 
-1. Get the issue number `N` from the user (accept `7` or `#7`). If missing, ask.
+1. Require the full issue URL from the user, in the form `https://github.com/AI-Assisted-Coding-Training/ai-assisted-training-belfast-8-points/issues/N`. Extract `N` from it. If the user gives only a number (`7`, `#7`), or a URL for a different repository, don't guess: ask them for the full issue URL and stop until they provide it.
 2. Read the issue (read-only):
    ```bash
    gh issue view N --repo AI-Assisted-Coding-Training/ai-assisted-training-belfast-8-points --json number,title,body,state,labels,url,assignees
