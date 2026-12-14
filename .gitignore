@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+
+# local backlog files (keep config tracked)
+.backlog/**
+!.backlog/config.json
+
+# other
+.DS_Store
+
+# local transcript processing (keep folders, ignore contents)
+transcripts/in/*
+transcripts/out/*
+transcripts/archive/*
+!transcripts/*/.gitkeep
