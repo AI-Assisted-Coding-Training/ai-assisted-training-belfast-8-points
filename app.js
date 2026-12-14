@@ -227,6 +227,11 @@
     list.textContent = "";
     s.users.forEach(function (u) {
       var li = document.createElement("li");
+      var av = document.createElement("span");
+      av.className = "avatar";
+      av.setAttribute("aria-hidden", "true");
+      av.textContent = Array.from(String(names[u.id]))[0] || "?";
+      li.appendChild(av);
       var nm = document.createElement("span");
       nm.textContent = String(names[u.id]);
       li.appendChild(nm);

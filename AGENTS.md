@@ -18,6 +18,7 @@ No application code existed originally; `index.html` (with `styles.css` and `app
 - Do not use frameworks (such as React), build systems, bundlers, or preprocessors — use plain HTML, CSS, and vanilla JavaScript only.
 - There is no build step: changes are tested by opening the HTML file directly in a browser (or serving it statically).
 - **Room URL scheme:** the room ID lives in the query string, `?room=<id>` (works on GitHub Pages without rewrites). The share link never contains the participant's name. Room IDs are generated client-side as two 4-char lowercase alphanumeric segments (e.g. `xk29-4plm`).
+- **Theme:** prohibition-era speakeasy — walnut wall with a brass art-deco lattice and lamp glow, brass-gradient serif title, card-suit ornaments, brass-bordered panels, a green-felt room panel with a wooden rail, and brass avatar chips in the roster. It is static CSS only (no animation, which is out of scope until the relevant stories) and defined by CSS variables at the top of `styles.css`. The vampire/space "Coming Soon" look is explicitly out of scope per Epic #3 — don't reintroduce it.
 - **App structure (`app.js`):** three toggled views — landing (name + create/join), connecting, and room (code, share link, roster with Host/You badges). A per-connection `session` object is guarded by a token so events from superseded sockets are ignored. No automatic reconnect; a dropped connection shows a "previous vote not retained" notice with a manual Rejoin button (each reconnect is a new user per the API contract).
 
 ## Skills available
