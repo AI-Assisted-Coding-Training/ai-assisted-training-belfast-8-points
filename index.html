@@ -29,7 +29,7 @@
     </span>
     <div><p class="brand-name">The Blind Pour</p><p class="brand-sub">Planning Poker</p></div>
   </div>
-  <p class="topbar-label">Room lobby</p>
+  <p id="topbar-label" class="topbar-label">Room lobby</p>
 </header>
 <main>
   <section id="landing" class="lobby" aria-labelledby="landing-h">
@@ -80,28 +80,25 @@
   </section>
 
   <section id="room" aria-labelledby="room-h" hidden>
-    <div class="panel">
-      <h2 id="room-h" tabindex="-1">Room</h2>
-      <div id="room-notice" class="notice bad" hidden role="alert"></div>
-      <p id="status" class="status" role="status"><span class="dot" aria-hidden="true"></span><span id="status-text"></span></p>
-      <dl class="share">
-        <dt>Room code</dt>
-        <dd><span id="room-code" class="code"></span></dd>
-        <dt id="link-label">Share link</dt>
-        <dd><code id="room-link" class="linkbox" tabindex="0" aria-labelledby="link-label"></code></dd>
-      </dl>
-      <div class="actions">
-        <button type="button" id="copy-btn">Copy link</button>
-        <button type="button" id="rejoin-btn" hidden>Rejoin room</button>
-        <button type="button" id="leave-btn" class="secondary">Leave room</button>
+    <div class="room-main">
+    <div class="panel" id="roster-panel">
+      <h2 id="roster-h" class="table-label">The table <span class="table-count">(<span id="count">0</span><span class="sr"> participants</span>)</span></h2>
+      <div class="table-stage">
+        <div class="felt-table" aria-hidden="true">
+          <svg class="glass" viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 8h24L20 22z"/><path d="M20 22v12M13 34h14"/><circle cx="18" cy="13" r="1.6"/><path d="M33 17l1.2 2.4 2.4 1.2-2.4 1.2L33 24.2l-1.2-2.4-2.4-1.2 2.4-1.2z"/></svg>
+          <span class="table-name">The Blind Pour</span>
+          <span class="table-sub">Private estimation club</span>
+          <span class="star left">✦</span><span class="star right">✦</span>
+        </div>
+        <ul id="roster" class="roster seats" aria-labelledby="roster-h"></ul>
       </div>
-      <p id="copy-msg" class="hint" role="status"></p>
+      <p id="roster-live" class="sr" aria-live="polite"></p>
     </div>
     <div class="panel" id="voting-panel">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">The current round</p>
-          <h2 id="voting-h">Cast your estimate</h2>
+          <p class="eyebrow">The estimation deck</p>
+          <h2 id="voting-h">Pick a card</h2>
         </div>
         <p id="round-status" class="round-status" role="status"></p>
       </div>
@@ -118,21 +115,36 @@
       </div>
       <div class="vote-actions">
         <button type="button" id="submit-vote-btn" class="primary">Submit estimate</button>
-        <div id="host-controls" class="host-controls" hidden>
-          <button type="button" id="reveal-btn" class="primary">Reveal estimates</button>
-          <button type="button" id="reset-btn" class="secondary">Start new round</button>
-        </div>
       </div>
     </div>
-    <div class="panel" id="results-panel" hidden>
-      <p class="eyebrow">The reveal</p>
-      <h2 id="results-h">Round results</h2>
-      <div id="results" class="results" aria-labelledby="results-h"></div>
     </div>
-    <div class="panel" id="roster-panel">
-      <h2 id="roster-h">Participants (<span id="count">0</span>)</h2>
-      <ul id="roster" class="roster" aria-labelledby="roster-h"></ul>
-      <p id="roster-live" class="sr" aria-live="polite"></p>
+    <div class="room-side">
+    <div class="panel" id="room-info">
+      <h2 id="room-h" tabindex="-1">Room</h2>
+      <div id="room-notice" class="notice bad" hidden role="alert"></div>
+      <p id="status" class="status" role="status"><span class="dot" aria-hidden="true"></span><span id="status-text"></span></p>
+      <dl class="share">
+        <dt>Room code</dt>
+        <dd><span id="room-code" class="code"></span></dd>
+        <dt id="link-label">Share link</dt>
+        <dd><code id="room-link" class="linkbox" tabindex="0" aria-labelledby="link-label"></code></dd>
+      </dl>
+      <div class="actions">
+        <button type="button" id="copy-btn">Copy link</button>
+        <button type="button" id="rejoin-btn" hidden>Rejoin room</button>
+        <button type="button" id="leave-btn" class="secondary">Leave room</button>
+      </div>
+      <p id="copy-msg" class="hint" role="status"></p>
+    </div>
+    <div class="panel" id="progress-panel">
+      <div class="progress-head"><p class="eyebrow">Vote progress</p><p class="progress-count"><span id="progress-voted">0</span> / <span id="progress-total">0</span><span class="sr"> voted</span></p></div>
+      <div id="progress-bar" class="progress-bar" aria-hidden="true"></div>
+      <p id="progress-text" class="progress-text"></p>
+      <div id="host-controls" class="host-controls" hidden>
+        <button type="button" id="reveal-btn" class="primary">Reveal estimates</button>
+        <button type="button" id="reset-btn" class="secondary">Start new round</button>
+      </div>
+    </div>
     </div>
   </section>
 

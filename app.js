@@ -16,6 +16,7 @@
     Object.keys(views).forEach(function (k) { views[k].hidden = k !== view; });
     var h = view === "landing" ? $("landing-h") : view === "connecting" ? $("connecting-h") : $("room-h");
     h.focus();
+    $("topbar-label").textContent = view === "room" && session ? "Room " + session.roomId : "Room lobby";
   }
 
   function newRoomId() {
@@ -164,7 +165,6 @@
       reconcileVote(s);
       renderRoster(prev);
       renderVoting();
-      renderResults();
       $("vote-status").textContent = "";
     } else if (msg.type === "error") {
       if (s.pendingValue !== null) {
@@ -253,7 +253,6 @@
     s.pendingValue = null;
     renderRoster([]);
     renderVoting();
-    renderResults();
     $("roster-panel").hidden = true;
     setStatus(false, "Disconnected");
     showRoomNotice((shutdown ? "The service is restarting. " : "You were disconnected. ") +
@@ -303,25 +302,48 @@
     var names = labels(s.users);
     var list = $("roster");
     list.textContent = "";
-    s.users.forEach(function (u) {
+    // Seats fill the lower edge of the table first so the participant's own seat sits front and centre.
+    var total = s.users.length, topCount = Math.floor(total / 2), bottomCount = total - topCount;
+    s.users.forEach(function (u, i) {
       var li = document.createElement("li");
+      var onTop = i < topCount;
+      var inRow = onTop ? topCount : bottomCount;
+      var pos = onTop ? i : i - topCount;
+      li.className = "seat " + (onTop ? "seat-top" : "seat-bottom") + (u.id === s.userId ? " you" : "") + (u.id === s.hostId ? " host" : "");
+      li.style.setProperty("--x", ((pos + 0.5) / inRow * 100).toFixed(2) + "%");
+      li.style.setProperty("--m", inRow);
       var av = document.createElement("span");
       av.className = "avatar";
       av.setAttribute("aria-hidden", "true");
-      av.textContent = Array.from(String(names[u.id]))[0] || "?";
-      li.appendChild(av);
+      av.textContent = String(i + 1).padStart(2, "0");
+      var info = document.createElement("span");
+      info.className = "seat-info";
       var nm = document.createElement("span");
-      nm.textContent = String(names[u.id]);
-      li.appendChild(nm);
-      if (u.id === s.userId) li.appendChild(badge("You", "badge you"));
-      if (u.id === s.hostId) li.appendChild(badge("Host", "badge"));
+      nm.textContent = u.id === s.userId ? "You" : String(names[u.id]);
+      nm.className = "seat-name";
+      info.appendChild(nm);
+      if (u.id === s.hostId) {
+        var hostSr = document.createElement("span");
+        hostSr.className = "sr";
+        hostSr.textContent = " (host)";
+        info.appendChild(hostSr);
+      }
+      var voteValue = s.revealed && s.votes && Object.prototype.hasOwnProperty.call(s.votes, u.id) ? String(s.votes[u.id]) : null;
       var state = document.createElement("span");
-      state.className = "participant-state" + (u.hasVoted ? " voted" : "");
-      state.textContent = u.hasVoted ? "Voted" : "Waiting";
-      li.appendChild(state);
+      state.className = "participant-state";
+      state.textContent = s.revealed ? (voteValue !== null ? "Estimate " + voteValue : "No vote") : (u.hasVoted ? "Voted" : "Thinking");
+      var text = document.createElement("span");
+      text.className = "seat-text";
+      text.appendChild(info);
+      text.appendChild(state);
+      li.appendChild(av);
+      li.appendChild(text);
       list.appendChild(li);
     });
     $("count").textContent = s.users.length;
+    // Too many or too long names would collide around the table, so fall back to a stacked list.
+    var dense = s.users.length > 6 || s.users.some(function (u) { return Array.from(String(names[u.id])).length > 14; });
+    $("roster-panel").classList.toggle("dense", dense);
 
     var live = [];
     var prevIds = {}, nowIds = {};
@@ -337,13 +359,6 @@
     }
     s._lastHost = s.hostId;
     $("roster-live").textContent = live.join(" ");
-  }
-
-  function badge(text, cls) {
-    var b = document.createElement("span");
-    b.className = cls;
-    b.textContent = text;
-    return b;
   }
 
   function renderVoting() {
@@ -363,44 +378,33 @@
     $("host-controls").hidden = !isHost;
     $("reveal-btn").disabled = !online || !s || s.revealed;
     $("reset-btn").disabled = !online || !s || (!s.revealed && !hasVotes);
+    renderProgress(s, online);
     $("round-status").textContent = !online ? "Waiting for connection" :
       s.revealed ? "Estimates revealed" : (hasVotes ? "Estimates are being gathered" : "Waiting for estimates");
   }
 
-  function renderResults() {
-    var s = session;
-    var panel = $("results-panel");
-    var results = $("results");
-    results.textContent = "";
-    if (!s || !s.revealed) {
-      panel.hidden = true;
-      return;
-    }
-    panel.hidden = false;
-    var names = labels(s.users);
-    var votes = s.votes || {};
-    var count = 0;
-    s.users.forEach(function (u) {
-      if (!Object.prototype.hasOwnProperty.call(votes, u.id)) return;
-      count++;
-      var item = document.createElement("div");
-      item.className = "result";
-      var name = document.createElement("span");
-      name.className = "result-name";
-      name.textContent = names[u.id];
-      var value = document.createElement("strong");
-      value.className = "result-value";
-      value.textContent = String(votes[u.id]);
-      item.appendChild(name);
-      item.appendChild(value);
-      results.appendChild(item);
+  function renderProgress(s, online) {
+    var users = online && s ? s.users : [];
+    var voted = users.filter(function (u) { return u.hasVoted; }).length;
+    $("progress-voted").textContent = voted;
+    $("progress-total").textContent = users.length;
+    var bar = $("progress-bar");
+    bar.textContent = "";
+    users.forEach(function (u) {
+      var seg = document.createElement("span");
+      if (u.hasVoted) seg.className = "on";
+      bar.appendChild(seg);
     });
-    if (!count) {
-      var empty = document.createElement("p");
-      empty.className = "hint";
-      empty.textContent = "No estimates were submitted this round.";
-      results.appendChild(empty);
+    var text = "";
+    if (users.length) {
+      var names = labels(users);
+      var waiting = users.filter(function (u) { return !u.hasVoted; }).map(function (u) { return u.id === s.userId ? "you" : names[u.id]; });
+      if (s.revealed) text = voted ? "Estimates revealed." : "Estimates revealed. No estimates were submitted this round.";
+      else if (!waiting.length) text = "Everyone has voted.";
+      else if (waiting.length > 3) text = "Waiting on " + waiting.length + " participants.";
+      else text = "Waiting on " + waiting.join(waiting.length > 2 ? ", " : " and ") + ".";
     }
+    $("progress-text").textContent = text;
   }
 
   function submitJoin(roomId) {
