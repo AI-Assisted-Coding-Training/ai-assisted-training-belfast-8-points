@@ -105,6 +105,11 @@
         </div>
         <p id="round-status" class="round-status" role="status"></p>
       </div>
+      <div id="ticket-label-field" class="ticket-label-field" hidden>
+        <label for="ticket-label">Current ticket label</label>
+        <input id="ticket-label" type="text" maxlength="80" placeholder="e.g. Add password reset" aria-describedby="ticket-label-hint">
+        <p id="ticket-label-hint" class="hint">A private reminder for you as host. It is not shared with the room.</p>
+      </div>
       <div id="vote-status" class="vote-status" role="status" aria-live="polite"></div>
       <p id="waiting-state" class="waiting-state" role="status" aria-live="polite" aria-atomic="true" hidden></p>
       <div id="vote-options" class="vote-grid" role="group" aria-labelledby="voting-h">

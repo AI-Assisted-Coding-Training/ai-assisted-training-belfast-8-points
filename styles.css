@@ -143,6 +143,8 @@ button:focus-visible, input:focus-visible, .linkbox:focus-visible { outline: 3px
 .section-heading h2 { margin-bottom: 0; }
 .eyebrow { margin: 0; font-size: .7rem; }
 .round-status { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; text-align: right; }
+.ticket-label-field { margin-top: 1.25rem; }
+.ticket-label-field .hint { margin-top: .35rem; }
 .vote-status { min-height: 1.5rem; margin: 1rem 0 .75rem; color: var(--muted); }
 .vote-status:empty { margin: .4rem 0; }
 .waiting-state {
