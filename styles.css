@@ -168,8 +168,15 @@ main > section#room { max-width: 1180px; }
 .section-heading h2 { margin-bottom: 0; }
 .eyebrow { margin: 0; font-size: .7rem; }
 .round-status { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; text-align: right; }
+.ticket-label-field { margin-top: 1.25rem; }
+.ticket-label-field .hint { margin-top: .35rem; }
 .vote-status { min-height: 1.5rem; margin: 1rem 0 .75rem; color: var(--muted); }
 .vote-status:empty { margin: .4rem 0; }
+.waiting-state {
+  margin: .75rem 0 1rem; padding: .8rem 1rem; border-left: 4px solid var(--accent);
+  border-radius: 8px; background: var(--inset); color: var(--brass-hi);
+  overflow-wrap: anywhere;
+}
 .vote-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; }
 button.vote-card {
   min-height: 112px; flex-direction: column; justify-content: center; gap: .15rem; padding: .5rem .25rem; border: 2px solid #c9ad84;
@@ -177,14 +184,15 @@ button.vote-card {
   box-shadow: inset 0 0 0 3px #f2e4cc, inset 0 0 0 4px #c9ad84;
 }
 button.vote-card::before { content: "\2660"; content: "\2660" / ""; font-size: .85rem; }
-button.vote-card::after { content: "POINTS"; content: "POINTS" / ""; font-family: var(--mono); font-size: .6rem; letter-spacing: .14em; padding-top: 5px; }
 button.vote-card:nth-child(4n+2)::before { content: "\2666"; content: "\2666" / ""; color: #8a3a2c; }
 button.vote-card:nth-child(4n+3)::before { content: "\2663"; content: "\2663" / ""; }
 button.vote-card:nth-child(4n+4)::before { content: "\2665"; content: "\2665" / ""; color: #8a3a2c; }
-button.vote-card.vote-unknown::after { content: "UNSURE"; content: "UNSURE" / ""; }
 button.vote-card[aria-pressed="true"] { border-color: #f4d9a8; background: var(--peach); box-shadow: inset 0 0 0 3px var(--peach), inset 0 0 0 4px #8a5a2a, 0 0 0 2px var(--accent); }
-button.vote-card[aria-pressed="true"]::after { content: "SELECTED"; content: "SELECTED" / ""; }
 button.vote-card:disabled { filter: none; opacity: .6; }
+button.vote-card strong { font-family: var(--display); font-size: 1.9rem; line-height: 1; }
+button.vote-card span { font-family: var(--mono); font-size: .6rem; letter-spacing: .14em; text-transform: uppercase; color: #6b4a33; }
+.water-glass { width: 30px; height: 30px; fill: none; stroke: #3b2417; stroke-width: 1.5; }
+button.vote-card.vote-unknown::before { display: none; }
 .vote-actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }
 .vote-actions > button { flex: 1 1 180px; }
 .host-controls { display: grid; gap: .75rem; }
@@ -193,6 +201,22 @@ button.vote-card:disabled { filter: none; opacity: .6; }
 .status { display: inline-flex; align-items: center; gap: .4rem; font-size: .95rem; color: var(--muted); margin: 0 0 .75rem; }
 .dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 .status.off .dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+.celebration {
+  display: flex; align-items: center; gap: .7rem; width: fit-content; max-width: 100%;
+  margin: 0 0 1rem; padding: .6rem .9rem; border: 1px solid var(--brass-hi);
+  border-radius: 999px; background: rgba(15, 29, 23, .9); color: var(--brass-hi);
+  pointer-events: none; overflow-wrap: anywhere;
+}
+.celebration-glasses { font-size: 1.35rem; line-height: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .celebration-glasses { animation: raise-glasses 2s ease-in-out 2; }
+}
+@keyframes raise-glasses {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  25% { transform: rotate(-12deg) translateY(-.2rem); }
+  75% { transform: rotate(12deg) translateY(-.2rem); }
+}
 
 ul.roster { list-style: none; margin: 0; padding: 0; }
 ul.seats li.seat {
@@ -212,6 +236,9 @@ ul.seats li.seat-bottom { bottom: 1rem; }
   background: #2a4a3b; border: 1px solid #4f7a66; color: var(--ink); font-family: var(--mono); font-size: .75rem;
 }
 .host .avatar { background: #5a4220; border-color: var(--accent); color: var(--brass-hi); }
+#waiting-panel { background: var(--felt-dark); border-color: var(--brass-lo); }
+#waiting-panel p { margin: .5rem 0; }
+.waiting-list { margin: 0; padding-left: 1.5rem; overflow-wrap: anywhere; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .footer {
@@ -263,8 +290,7 @@ ul.seats li.seat-bottom { bottom: 1rem; }
   .vote-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (min-width: 901px) and (max-width: 1100px) {
-  button.vote-card::after { letter-spacing: 0; font-size: .5rem; }
-}
+  }
 @media (min-width: 901px) {
   .vote-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }

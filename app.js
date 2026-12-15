@@ -11,6 +11,7 @@
 
   var session = null; // { roomId, name, ws, token, welcomed, userId, hostId, users, timers, leaving }
   var counter = 0;
+  var ticketLabel = "";
 
   function show(view) {
     Object.keys(views).forEach(function (k) { views[k].hidden = k !== view; });
@@ -62,9 +63,19 @@
     if (s && s.timers) { s.timers.forEach(clearTimeout); s.timers = []; }
   }
 
+  function clearCelebration(s) {
+    if (s && s.celebrationTimer) {
+      clearTimeout(s.celebrationTimer);
+      s.celebrationTimer = null;
+    }
+    $("celebration").hidden = true;
+    $("celebration-value").textContent = "";
+  }
+
   function closeSocket(s) {
     if (!s) return;
     clearTimers(s);
+    clearCelebration(s);
     s.leaving = true;
     if (s.ws) {
       s.ws.onopen = s.ws.onmessage = s.ws.onerror = s.ws.onclose = null;
@@ -82,6 +93,7 @@
   function showLanding(notice, noticeBad) {
     closeSocket(session);
     session = null;
+    clearWaiting();
     history.replaceState(null, "", location.pathname);
     var n = $("landing-notice");
     n.textContent = notice || "";
@@ -90,15 +102,18 @@
     n.setAttribute("role", noticeBad ? "alert" : "status");
     $("create-btn").disabled = false;
     $("join-btn").disabled = false;
+    $("ticket-label-field").hidden = true;
     show("landing");
   }
 
   function connect(roomId, name, isRejoin) {
     closeSocket(session);
+    clearWaiting();
+    if (!isRejoin) ticketLabel = "";
     var s = session = {
       roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null,
       users: [], revealed: false, votes: null, selectedValue: null, confirmedValue: null, pendingValue: null,
-      timers: [], leaving: false
+      timers: [], celebrationRevealed: null, celebrationTimer: null, leaving: false
     };
     $("create-btn").disabled = true;
     $("join-btn").disabled = true;
@@ -163,9 +178,13 @@
         s.pendingValue = null;
       }
       reconcileVote(s);
+      handleReveal(s, msg);
       renderRoster(prev);
       renderVoting();
-      $("vote-status").textContent = "";
+      renderWaiting(s.users, msg.revealed);
+      var current = currentUser(s);
+      $("vote-status").textContent = s.revealed ? "Estimates revealed. Voting is locked until the next round." :
+        current && current.hasVoted ? "Your latest submitted choice is private until reveal. You can change it before reveal." : "";
     } else if (msg.type === "error") {
       if (s.pendingValue !== null) {
         s.pendingValue = null;
@@ -238,6 +257,7 @@
   function onClose(s, ev) {
     if (s.leaving) return;
     clearTimers(s);
+    clearCelebration(s);
     if (!s.welcomed) {
       failConnect(s, "The connection was refused or closed" + (ev && ev.code ? " (code " + ev.code + ")." : "."));
       return;
@@ -253,6 +273,7 @@
     s.pendingValue = null;
     renderRoster([]);
     renderVoting();
+    clearWaiting();
     $("roster-panel").hidden = true;
     setStatus(false, "Disconnected");
     showRoomNotice((shutdown ? "The service is restarting. " : "You were disconnected. ") +
@@ -275,6 +296,60 @@
     n.hidden = false;
   }
 
+  function unanimousNumericVote(msg) {
+    if (msg.revealed !== true || !Array.isArray(msg.users) || msg.users.length < 2) return null;
+    var votes = msg.votes;
+    if (!votes || typeof votes !== "object" || Array.isArray(votes)) return null;
+    var ids = {};
+    var value = null;
+    for (var i = 0; i < msg.users.length; i++) {
+      var user = msg.users[i];
+      if (!user || typeof user.id !== "string" || !user.id || ids[user.id] || user.hasVoted !== true ||
+          !Object.prototype.hasOwnProperty.call(votes, user.id) || typeof votes[user.id] !== "string") return null;
+      ids[user.id] = true;
+      var raw = votes[user.id].trim();
+      if (!/^\d+(?:\.\d+)?$/.test(raw)) return null;
+      var numeric = Number(raw);
+      if (!Number.isFinite(numeric)) return null;
+      if (value === null) value = { numeric: numeric, display: raw };
+      else if (value.numeric !== numeric) return null;
+    }
+    var voteIds = Object.keys(votes);
+    if (voteIds.length !== msg.users.length) return null;
+    for (var j = 0; j < voteIds.length; j++) {
+      if (!ids[voteIds[j]]) return null;
+    }
+    return value && value.display;
+  }
+
+  function showCelebration(s, value) {
+    clearCelebration(s);
+    $("celebration-value").textContent = value;
+    $("celebration").hidden = false;
+    s.celebrationTimer = setTimeout(function () {
+      if (session === s) clearCelebration(s);
+    }, 2400);
+  }
+
+  function handleReveal(s, msg) {
+    var revealed = msg.revealed === true;
+    if (s.celebrationRevealed === null) {
+      s.celebrationRevealed = revealed;
+      if (!revealed) clearCelebration(s);
+      return;
+    }
+    if (!revealed) {
+      s.celebrationRevealed = false;
+      clearCelebration(s);
+      return;
+    }
+    if (!s.celebrationRevealed) {
+      var value = unanimousNumericVote(msg);
+      if (value !== null) showCelebration(s, value);
+    }
+    s.celebrationRevealed = true;
+  }
+
   function renderRoomHeader() {
     if (!session) return;
     $("room-code").textContent = session.roomId;
@@ -286,14 +361,54 @@
 
   // Roster entries are keyed by id; duplicate display names get a stable suffix based on join order.
   function labels(users) {
-    var seen = {}, out = {};
-    users.forEach(function (u) { seen[u.name] = (seen[u.name] || 0) + 1; });
-    var idx = {};
+    var seen = Object.create(null), out = Object.create(null), used = Object.create(null);
     users.forEach(function (u) {
-      if (seen[u.name] > 1) { idx[u.name] = (idx[u.name] || 0) + 1; out[u.id] = u.name + " (" + idx[u.name] + ")"; }
-      else out[u.id] = u.name;
+      seen[u.name] = (seen[u.name] || 0) + 1;
+      used[u.name] = true;
+    });
+    var idx = Object.create(null);
+    users.forEach(function (u) {
+      if (seen[u.name] > 1) {
+        var label;
+        do {
+          idx[u.name] = (idx[u.name] || 0) + 1;
+          label = u.name + " (" + idx[u.name] + ")";
+        } while (used[label]);
+        used[label] = true;
+        out[u.id] = label;
+      } else out[u.id] = u.name;
     });
     return out;
+  }
+
+  function clearWaiting(announcement) {
+    $("waiting-panel").hidden = true;
+    $("waiting-list").textContent = "";
+    $("waiting-live").textContent = announcement || "";
+  }
+
+  function renderWaiting(users, revealed) {
+    var names = labels(users);
+    var waiting = revealed === false ? users.filter(function (u) { return u.hasVoted === false; }) : [];
+    if (!waiting.length) {
+      if (!$("waiting-panel").hidden) {
+        clearWaiting(revealed === true ? "Votes have been revealed." :
+          revealed === false && users.length ? "All orders are in." : "");
+      }
+      return;
+    }
+
+    var announcement = "Waiting for orders from: " + waiting.map(function (u) { return names[u.id]; }).join(", ") + ".";
+    if ($("waiting-live").textContent === announcement && !$("waiting-panel").hidden) return;
+    var list = $("waiting-list");
+    list.textContent = "";
+    waiting.forEach(function (u) {
+      var item = document.createElement("li");
+      item.textContent = names[u.id];
+      list.appendChild(item);
+    });
+    $("waiting-panel").hidden = false;
+    $("waiting-live").textContent = announcement;
   }
 
   function renderRoster(prev) {
@@ -367,12 +482,42 @@
     var user = currentUser(s);
     var isHost = !!(s && s.hostId && s.hostId === s.userId);
     var hasVotes = !!(s && s.users.some(function (u) { return u.hasVoted; }));
+    var waiting = $("waiting-state");
+    var waitingText = "";
+    if (online && s && !s.revealed) {
+      var names = labels(s.users);
+      var outstanding = s.users.filter(function (u) { return !u.hasVoted; });
+      if (outstanding.length) {
+        var waitingNames = outstanding.map(function (u) {
+          return u.id === s.userId ? "you" : names[u.id];
+        });
+        if (outstanding.length === 1 && outstanding[0].id === s.userId) {
+          waitingText = "The table is still being set. Waiting for you to place your estimate.";
+        } else {
+          var visibleNames = waitingNames.slice(0, 5);
+          if (waitingNames.length > 5) {
+            visibleNames.push("and " + (waitingNames.length - 5) + " more");
+          }
+          var last = visibleNames.pop();
+          var list = visibleNames.length ? visibleNames.join(", ") + " and " + last : last;
+          waitingText = "The table is still being set. Waiting on " + list + " to place an estimate.";
+        }
+      }
+    }
+    if (waiting.textContent !== waitingText) waiting.textContent = waitingText;
+    waiting.hidden = !waitingText;
     var buttons = document.querySelectorAll(".vote-card");
     buttons.forEach(function (button) {
       var value = button.getAttribute("data-value");
       button.setAttribute("aria-pressed", String(!!(s && s.selectedValue === value)));
       button.disabled = !online || !s || s.revealed || s.pendingValue !== null;
     });
+    var labelField = $("ticket-label-field");
+    var labelInput = $("ticket-label");
+    labelField.hidden = !isHost;
+    if (isHost && document.activeElement !== labelInput && labelInput.value !== ticketLabel) {
+      labelInput.value = ticketLabel;
+    }
     $("submit-vote-btn").disabled = !online || !s || s.revealed || s.pendingValue !== null ||
       !s.selectedValue || !(user && (user.hasVoted || s.selectedValue !== null));
     $("host-controls").hidden = !isHost;
@@ -434,8 +579,8 @@
     if (!$("code").value.trim() && document.activeElement === $("name")) { $("create-btn").click(); return; }
     submitJoin();
   });
-  $("cancel-btn").addEventListener("click", function () { showLanding(); });
-  $("leave-btn").addEventListener("click", function () { setMark(null); showLanding("You left the room."); });
+  $("cancel-btn").addEventListener("click", function () { ticketLabel = ""; showLanding(); });
+  $("leave-btn").addEventListener("click", function () { ticketLabel = ""; setMark(null); showLanding("You left the room."); });
   $("rejoin-btn").addEventListener("click", function () {
     if (session) connect(session.roomId, session.name, true);
   });
@@ -461,6 +606,9 @@
   });
   $("reset-btn").addEventListener("click", function () {
     if (sendMessage("reset")) $("vote-status").textContent = "New round requested; waiting for the room update.";
+  });
+  $("ticket-label").addEventListener("input", function () {
+    ticketLabel = $("ticket-label").value;
   });
   $("copy-btn").addEventListener("click", function () {
     var link = $("room-link").textContent;
