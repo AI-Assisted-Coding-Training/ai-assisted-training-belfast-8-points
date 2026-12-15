@@ -11,6 +11,7 @@
 
   var session = null; // { roomId, name, ws, token, welcomed, userId, hostId, users, timers, leaving }
   var counter = 0;
+  var ticketLabel = "";
 
   function show(view) {
     Object.keys(views).forEach(function (k) { views[k].hidden = k !== view; });
@@ -90,12 +91,14 @@
     n.setAttribute("role", noticeBad ? "alert" : "status");
     $("create-btn").disabled = false;
     $("join-btn").disabled = false;
+    $("ticket-label-field").hidden = true;
     show("landing");
   }
 
   function connect(roomId, name, isRejoin) {
     closeSocket(session);
     clearWaiting();
+    if (!isRejoin) ticketLabel = "";
     var s = session = {
       roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null,
       users: [], revealed: false, votes: null, selectedValue: null, confirmedValue: null, pendingValue: null,
@@ -428,6 +431,12 @@
       button.setAttribute("aria-pressed", String(!!(s && s.selectedValue === value)));
       button.disabled = !online || !s || s.revealed || s.pendingValue !== null;
     });
+    var labelField = $("ticket-label-field");
+    var labelInput = $("ticket-label");
+    labelField.hidden = !isHost;
+    if (isHost && document.activeElement !== labelInput && labelInput.value !== ticketLabel) {
+      labelInput.value = ticketLabel;
+    }
     $("submit-vote-btn").disabled = !online || !s || s.revealed || s.pendingValue !== null ||
       !s.selectedValue || !(user && (user.hasVoted || s.selectedValue !== null));
     $("host-controls").hidden = !isHost;
@@ -500,8 +509,8 @@
     if (!$("code").value.trim() && document.activeElement === $("name")) { $("create-btn").click(); return; }
     submitJoin();
   });
-  $("cancel-btn").addEventListener("click", function () { showLanding(); });
-  $("leave-btn").addEventListener("click", function () { setMark(null); showLanding("You left the room."); });
+  $("cancel-btn").addEventListener("click", function () { ticketLabel = ""; showLanding(); });
+  $("leave-btn").addEventListener("click", function () { ticketLabel = ""; setMark(null); showLanding("You left the room."); });
   $("rejoin-btn").addEventListener("click", function () {
     if (session) connect(session.roomId, session.name, true);
   });
@@ -527,6 +536,9 @@
   });
   $("reset-btn").addEventListener("click", function () {
     if (sendMessage("reset")) $("vote-status").textContent = "New round requested; waiting for the room update.";
+  });
+  $("ticket-label").addEventListener("input", function () {
+    ticketLabel = $("ticket-label").value;
   });
   $("copy-btn").addEventListener("click", function () {
     var link = $("room-link").textContent;
