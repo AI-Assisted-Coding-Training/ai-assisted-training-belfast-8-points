@@ -145,6 +145,11 @@ button:focus-visible, input:focus-visible, .linkbox:focus-visible { outline: 3px
 .round-status { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; text-align: right; }
 .vote-status { min-height: 1.5rem; margin: 1rem 0 .75rem; color: var(--muted); }
 .vote-status:empty { margin: .4rem 0; }
+.waiting-state {
+  margin: .75rem 0 1rem; padding: .8rem 1rem; border-left: 4px solid var(--accent);
+  border-radius: 8px; background: var(--inset); color: var(--brass-hi);
+  overflow-wrap: anywhere;
+}
 .vote-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; }
 button.vote-card {
   min-height: 128px; flex-direction: column; justify-content: center; gap: .25rem; padding: .7rem .5rem;
