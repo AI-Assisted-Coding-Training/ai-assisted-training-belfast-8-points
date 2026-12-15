@@ -200,6 +200,20 @@ button.vote-card.vote-unknown::before { display: none; }
 .vote-actions > button { flex: 1 1 180px; }
 .host-controls { display: grid; gap: .75rem; }
 .host-controls button { justify-content: center; }
+#reveal-unvoted:not(:empty) { margin: 0 0 1rem; }
+.drink-outcome {
+  display: flex; align-items: center; gap: 1rem; margin: 1rem 0;
+  padding: 1rem; border: 1px solid var(--brass-lo); border-radius: 14px;
+  background: linear-gradient(135deg, rgba(47, 86, 72, .9), rgba(20, 32, 27, .95));
+}
+.drink-art {
+  display: grid; place-items: center; flex: none; width: 5.2rem; height: 5.2rem;
+  border: 1px solid var(--brass-hi); border-radius: 50%; color: var(--brass-hi);
+  background: rgba(0, 0, 0, .2);
+}
+.drink-art svg { width: 4rem; height: 4rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
+.drink-outcome h3 { margin: 0; color: var(--brass-hi); font-family: var(--display); font-size: 1.5rem; font-weight: 400; }
+.drink-outcome p { margin: .25rem 0 0; color: var(--ink); }
 
 .status { display: inline-flex; align-items: center; gap: .4rem; font-size: .95rem; color: var(--muted); margin: 0 0 .75rem; }
 .dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }

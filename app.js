@@ -3,6 +3,11 @@
 
   var BACKEND = "wss://planning-poker-backend-ymq7.onrender.com/ws";
   var ROOM_RE = /^[a-z0-9]{4,32}(-[a-z0-9]{4,32})*$/;
+  var DRINK_NAMES = {
+    clean: ["The Velvet Pour", "The Golden Measure", "The House Neat"],
+    chaotic: ["The Goblin's Breakfast", "The Regret Tornado", "The Fermented Hat"],
+    water: ["The Honest Water"]
+  };
   var SLOW_MS = 3000, TIMEOUT_MS = 20000;
   var MARK = "poker-was-in-room";
 
@@ -154,7 +159,7 @@
     var s = session = {
       roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null,
       users: [], revealed: false, votes: null, selectedValue: null, confirmedValue: null, pendingValue: null,
-      timers: [], celebrationRevealed: null, celebrationTimer: null,
+      timers: [], celebrationRevealed: null, celebrationTimer: null, drinkOutcome: null,
       nextWobble: false, wobbleRound: false, leaving: false
     };
     $("create-btn").disabled = true;
@@ -203,6 +208,7 @@
     } else if (msg.type === "state") {
       if (!s.welcomed) enterRoom(s);
       var prev = s.users;
+      var wasRevealed = s.revealed;
       s.hostId = msg.hostId;
       var nextUsers = Array.isArray(msg.users) ? msg.users : [];
       var sameParticipants = prev.length === nextUsers.length && prev.every(function (u) {
@@ -211,7 +217,6 @@
       var resetDetected = msg.revealed !== true && sameParticipants &&
         prev.some(function (u) { return u.hasVoted; }) &&
         !nextUsers.some(function (u) { return u.hasVoted; });
-      var wasRevealed = s.revealed;
       if (msg.revealed === true && !wasRevealed) {
         s.nextWobble = disagreedWithOthers(s.userId, nextUsers, msg.votes);
         s.wobbleRound = false;
@@ -223,7 +228,10 @@
       }
       s.users = nextUsers;
       s.revealed = msg.revealed === true;
-      s.votes = s.revealed && msg.votes && typeof msg.votes === "object" ? msg.votes : null;
+      s.votes = s.revealed && msg.votes && typeof msg.votes === "object" && !Array.isArray(msg.votes) ? msg.votes : null;
+      if (!s.revealed) {
+        s.drinkOutcome = null;
+      }
       if (resetDetected) {
         s.selectedValue = null;
         s.confirmedValue = null;
@@ -233,6 +241,7 @@
       handleReveal(s, msg);
       renderRoster(prev);
       renderVoting();
+      renderDrinkOutcome(s);
       var current = currentUser(s);
       $("vote-status").textContent = s.revealed ? "Estimates revealed. Voting is locked until the next round." :
         current && current.hasVoted ? "Your latest submitted choice is private until reveal. You can change it before reveal." : "";
@@ -322,8 +331,10 @@
     s.selectedValue = null;
     s.confirmedValue = null;
     s.pendingValue = null;
+    s.drinkOutcome = null;
     renderRoster([]);
     renderVoting();
+    renderDrinkOutcome(s);
     $("roster-panel").hidden = true;
     setStatus(false, "Disconnected");
     showRoomNotice((shutdown ? "The service is restarting. " : "You were disconnected. ") +
@@ -346,11 +357,15 @@
     n.hidden = false;
   }
 
-  function disagreedWithOthers(userId, users, votes) {
-    if (!votes || typeof votes !== "object" || Array.isArray(votes)) return false;
-    var deck = Array.from(document.querySelectorAll(".vote-card")).map(function (card) {
+  function numericDeck() {
+    return Array.from(document.querySelectorAll(".vote-card")).map(function (card) {
       return card.getAttribute("data-value");
     }).filter(function (value) { return /^\d+$/.test(value); });
+  }
+
+  function disagreedWithOthers(userId, users, votes) {
+    if (!votes || typeof votes !== "object" || Array.isArray(votes)) return false;
+    var deck = numericDeck();
     var own = typeof votes[userId] === "string" ? deck.indexOf(votes[userId].trim()) : -1;
     if (own < 0 || !users.some(function (user) { return user.id === userId; })) return false;
     var others = users.filter(function (user) {
@@ -588,6 +603,60 @@
       else text = "Waiting on " + waiting.join(waiting.length > 2 ? ", " : " and ") + ".";
     }
     $("progress-text").textContent = text;
+  }
+
+  function drinkOutcomeType(votes) {
+    var ids = Object.keys(votes || {});
+    if (!ids.length) return "none";
+    var deck = numericDeck();
+    var indexes = [];
+    for (var i = 0; i < ids.length; i++) {
+      var raw = typeof votes[ids[i]] === "string" ? votes[ids[i]].trim() : "";
+      if (raw === "?") return "water";
+      var index = deck.indexOf(raw);
+      if (index === -1) return "water";
+      indexes.push(index);
+    }
+    var min = Math.min.apply(Math, indexes);
+    var max = Math.max.apply(Math, indexes);
+    return max - min <= 1 ? "clean" : "chaotic";
+  }
+
+  function drinkName(s, type) {
+    if (s.drinkOutcome && s.drinkOutcome.type === type) return s.drinkOutcome.name;
+    var choices = DRINK_NAMES[type];
+    var name = choices[Math.floor(Math.random() * choices.length)];
+    s.drinkOutcome = { type: type, name: name };
+    return name;
+  }
+
+  function renderDrinkOutcome(s) {
+    var revealed = s && s.revealed;
+    var type = revealed ? drinkOutcomeType(s.votes) : "none";
+    var outcome = $("drink-outcome");
+    var art = {
+      clean: $("drink-clean-art"),
+      chaotic: $("drink-chaotic-art"),
+      water: $("drink-water-art")
+    };
+    outcome.hidden = type === "none";
+    Object.keys(art).forEach(function (key) {
+      if (key === type) art[key].removeAttribute("hidden");
+      else art[key].setAttribute("hidden", "");
+    });
+    var unvoted = revealed ? s.users.filter(function (u) { return !u.hasVoted; }).length : 0;
+    $("reveal-unvoted").textContent = unvoted ? unvoted + (unvoted === 1 ? " participant has" : " participants have") + " not voted." : "";
+    if (type === "none" && s) s.drinkOutcome = null;
+    if (type === "none") return;
+
+    var name = drinkName(s, type);
+    var messages = {
+      clean: "A clean pour: the table landed together.",
+      chaotic: "A chaotic cocktail: these estimates are all over the place.",
+      water: "A glass of water: at least one estimate was unknown."
+    };
+    $("drink-outcome-name").textContent = name;
+    $("drink-outcome-message").textContent = messages[type];
   }
 
   function submitJoin(roomId) {

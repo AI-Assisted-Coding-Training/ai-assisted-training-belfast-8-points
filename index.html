@@ -158,6 +158,29 @@
       <div class="progress-head"><p class="eyebrow">Vote progress</p><p class="progress-count"><span id="progress-voted">0</span> / <span id="progress-total">0</span><span class="sr"> voted</span></p></div>
       <div id="progress-bar" class="progress-bar" aria-hidden="true"></div>
       <p id="progress-text" class="progress-text"></p>
+      <p id="reveal-unvoted" class="hint" role="status"></p>
+      <div id="drink-outcome" class="drink-outcome" hidden role="status" aria-live="polite" aria-atomic="true" aria-describedby="drink-outcome-message">
+        <div class="drink-art" aria-hidden="true">
+          <svg id="drink-clean-art" viewBox="0 0 96 96" hidden>
+            <path d="M22 18h52L55 52v20M41 72h14M34 78h28" />
+            <path d="M28 34h40" />
+            <circle cx="61" cy="27" r="3" />
+          </svg>
+          <svg id="drink-chaotic-art" viewBox="0 0 96 96" hidden>
+            <path d="M24 24h48L58 62H38zM38 62v12M58 62v12M32 78h32" />
+            <path d="M33 42c8-13 12 13 20 0s12 13 18 0" />
+            <path d="m18 18 5 5m0-5-5 5M75 15l4 4m0-4-4 4" />
+          </svg>
+          <svg id="drink-water-art" viewBox="0 0 96 96" hidden>
+            <path d="M21 20h54L63 55H33zM33 55v20h30V55M42 75h12" />
+            <path d="M29 43c8-6 13 6 21 0s13 6 21 0" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="drink-outcome-name"></h3>
+          <p id="drink-outcome-message"></p>
+        </div>
+      </div>
       <div id="host-controls" class="host-controls" hidden>
         <button type="button" id="reveal-btn" class="primary">Reveal estimates</button>
         <button type="button" id="reset-btn" class="secondary">Start new round</button>
