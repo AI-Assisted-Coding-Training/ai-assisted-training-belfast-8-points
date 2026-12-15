@@ -110,16 +110,15 @@
       <div id="vote-status" class="vote-status" role="status" aria-live="polite"></div>
       <p id="waiting-state" class="waiting-state" role="status" aria-live="polite" aria-atomic="true" hidden></p>
       <div id="vote-options" class="vote-grid" role="group" aria-labelledby="voting-h">
-        <button type="button" class="vote-card" data-value="1" aria-label="1, sip" aria-pressed="false"><strong>1</strong><span>sip</span></button>
-        <button type="button" class="vote-card" data-value="2" aria-label="2, nip" aria-pressed="false"><strong>2</strong><span>nip</span></button>
-        <button type="button" class="vote-card" data-value="3" aria-label="3, shot" aria-pressed="false"><strong>3</strong><span>shot</span></button>
-        <button type="button" class="vote-card" data-value="5" aria-label="5, half pint" aria-pressed="false"><strong>5</strong><span>half pint</span></button>
-        <button type="button" class="vote-card" data-value="8" aria-label="8, pint" aria-pressed="false"><strong>8</strong><span>pint</span></button>
-        <button type="button" class="vote-card" data-value="13" aria-label="13, pitcher" aria-pressed="false"><strong>13</strong><span>pitcher</span></button>
-        <button type="button" class="vote-card" data-value="21" aria-label="21, barrel" aria-pressed="false"><strong>21</strong><span>barrel</span></button>
-        <button type="button" class="vote-card vote-unknown" data-value="?" aria-label="Unknown estimate, glass of water" aria-pressed="false">
-          <svg class="water-glass" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 10h30L34 28H14zM14 28v8h20v-8M19 36h10M13 21c4-3 7 3 11 0s7 3 11 0"/></svg>
-          <strong>?</strong><span>unknown</span>
+        <button type="button" class="vote-card" data-value="1" aria-label="1 points" aria-pressed="false"><strong>1</strong><span>points</span></button>
+        <button type="button" class="vote-card" data-value="2" aria-label="2 points" aria-pressed="false"><strong>2</strong><span>points</span></button>
+        <button type="button" class="vote-card" data-value="3" aria-label="3 points" aria-pressed="false"><strong>3</strong><span>points</span></button>
+        <button type="button" class="vote-card" data-value="5" aria-label="5 points" aria-pressed="false"><strong>5</strong><span>points</span></button>
+        <button type="button" class="vote-card" data-value="8" aria-label="8 points" aria-pressed="false"><strong>8</strong><span>points</span></button>
+        <button type="button" class="vote-card" data-value="13" aria-label="13 points" aria-pressed="false"><strong>13</strong><span>points</span></button>
+        <button type="button" class="vote-card" data-value="21" aria-label="21 points" aria-pressed="false"><strong>21</strong><span>points</span></button>
+        <button type="button" class="vote-card vote-unknown" data-value="?" aria-label="Unsure" aria-pressed="false">
+          <strong>?</strong><span>unsure</span>
         </button>
       </div>
       <div class="vote-actions">
@@ -159,12 +158,6 @@
       </div>
     </div>
     </div>
-    <div class="panel" id="waiting-panel" hidden>
-      <h2>Orders at the table</h2>
-      <p>Waiting for orders from:</p>
-      <ul id="waiting-list" class="waiting-list"></ul>
-    </div>
-    <p id="waiting-live" class="sr" role="status"></p>
   </section>
 
 </main>

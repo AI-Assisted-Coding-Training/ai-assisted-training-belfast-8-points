@@ -93,7 +93,6 @@
   function showLanding(notice, noticeBad) {
     closeSocket(session);
     session = null;
-    clearWaiting();
     history.replaceState(null, "", location.pathname);
     var n = $("landing-notice");
     n.textContent = notice || "";
@@ -108,7 +107,6 @@
 
   function connect(roomId, name, isRejoin) {
     closeSocket(session);
-    clearWaiting();
     if (!isRejoin) ticketLabel = "";
     var s = session = {
       roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null,
@@ -181,7 +179,6 @@
       handleReveal(s, msg);
       renderRoster(prev);
       renderVoting();
-      renderWaiting(s.users, msg.revealed);
       var current = currentUser(s);
       $("vote-status").textContent = s.revealed ? "Estimates revealed. Voting is locked until the next round." :
         current && current.hasVoted ? "Your latest submitted choice is private until reveal. You can change it before reveal." : "";
@@ -273,7 +270,6 @@
     s.pendingValue = null;
     renderRoster([]);
     renderVoting();
-    clearWaiting();
     $("roster-panel").hidden = true;
     setStatus(false, "Disconnected");
     showRoomNotice((shutdown ? "The service is restarting. " : "You were disconnected. ") +
@@ -379,36 +375,6 @@
       } else out[u.id] = u.name;
     });
     return out;
-  }
-
-  function clearWaiting(announcement) {
-    $("waiting-panel").hidden = true;
-    $("waiting-list").textContent = "";
-    $("waiting-live").textContent = announcement || "";
-  }
-
-  function renderWaiting(users, revealed) {
-    var names = labels(users);
-    var waiting = revealed === false ? users.filter(function (u) { return u.hasVoted === false; }) : [];
-    if (!waiting.length) {
-      if (!$("waiting-panel").hidden) {
-        clearWaiting(revealed === true ? "Votes have been revealed." :
-          revealed === false && users.length ? "All orders are in." : "");
-      }
-      return;
-    }
-
-    var announcement = "Waiting for orders from: " + waiting.map(function (u) { return names[u.id]; }).join(", ") + ".";
-    if ($("waiting-live").textContent === announcement && !$("waiting-panel").hidden) return;
-    var list = $("waiting-list");
-    list.textContent = "";
-    waiting.forEach(function (u) {
-      var item = document.createElement("li");
-      item.textContent = names[u.id];
-      list.appendChild(item);
-    });
-    $("waiting-panel").hidden = false;
-    $("waiting-live").textContent = announcement;
   }
 
   function renderRoster(prev) {
