@@ -28,7 +28,8 @@ No application code existed originally; `index.html` (with `styles.css` and `app
 | `backlog-assistant` | Creating/refining Epics and Stories, breaking an Epic into Draft Stories, or fetching/syncing tickets with GitHub Issues and Projects. Never used to implement code. |
 | `grilling` | The user wants a plan, decision or idea stress-tested with rigorous questioning. |
 | `process-transcripts` | Workshop/meeting transcripts have been dropped in `transcripts/in/` and need turning into structured summaries in `transcripts/out/`. |
-| `implement-github-story` | Implementing a backlog ticket by GitHub issue number: fetches it from Project 23, plans, reviews the plan, implements in `index.html`, then calls `create-pull-request`. |
+| `code-review` | Read-only review of code changes for actionable bugs, regressions and unmet requirements, including individual implementation tasks. |
+| `implement-github-story` | Implementing a backlog ticket: fetches it from Project 23, reviews the plan, then has a different-model-family subagent use `code-review` after each implementation task; the main agent addresses findings and reruns tests before calling `create-pull-request`. |
 | `create-pull-request` | Opening/creating/raising a pull request for the current branch against `main`, with a structured, diff-grounded description. |
 
 ## Tips for AI agents

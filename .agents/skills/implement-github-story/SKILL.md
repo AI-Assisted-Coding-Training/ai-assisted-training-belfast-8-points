@@ -1,11 +1,11 @@
 ---
 name: implement-github-story
-description: Implement a backlog ticket end to end from its GitHub issue URL (e.g. "implement https://github.com/AI-Assisted-Coding-Training/ai-assisted-training-belfast-8-points/issues/7"). Fetches the ticket from the Planning Poker GitHub Project, drafts a plan, reviews it, implements it, has the result reviewed by a sub-agent from a different model family, then hands off to the create-pull-request skill. Use whenever the user asks to implement, build, deliver or work on a ticket/story/issue.
+description: Implement a backlog ticket end to end from its GitHub issue URL (e.g. "implement https://github.com/AI-Assisted-Coding-Training/ai-assisted-training-belfast-8-points/issues/7"). Fetches the ticket from the Planning Poker GitHub Project, reviews a plan, independently reviews each implementation task, then hands off to the create-pull-request skill. Use whenever the user asks to implement, build, deliver or work on a ticket/story/issue.
 ---
 
 # Implement
 
-Deliver one backlog ticket: **fetch → plan → review → implement → independent review → pull request**.
+Deliver one backlog ticket: **fetch → plan → review → implement and review each task → pull request**.
 
 ## Core Rules
 
@@ -54,25 +54,27 @@ Project: https://github.com/orgs/AI-Assisted-Coding-Training/projects/23/views/1
 ## Step 4 — Implement
 
 1. Create the branch `<N>-<slug>` from up-to-date `main`.
-2. Implement exactly the approved plan in `index.html`. Keep to `index.html`, `styles.css` and `app.js`; if another file is required, add it to the "Stage site" step of `deploy-pages.yml`.
-3. Verify: serve statically (e.g. `python3 -m http.server`) and exercise each acceptance criterion; check the browser console for errors. Stop any server you start. Fix issues and re-verify.
-4. If the work changes how future agents should work (new file/folder, dependency, URL scheme, process), update `AGENTS.md` in the same change.
-5. Report: criteria met, how verified, anything not verified.
+2. Break the approved plan into implementation tasks. Before each task, capture enough of its starting state to distinguish its changes from earlier or unrelated work, including uncommitted changes. Implement each task within the approved plan, keeping to `index.html`, `styles.css` and `app.js`; if another file is required, add it to the "Stage site" step of `deploy-pages.yml`.
+3. After **each task**, complete the independent review and fix/re-review loop in Step 5 before starting the next task. The main agent reruns the relevant tests and checks after every review, even when there are no findings.
+4. If the work changes how future agents should work (new file/folder, dependency, URL scheme, process), update `AGENTS.md` as part of the relevant task and include that change in its review.
+5. After all tasks, verify the full story: serve statically (e.g. `python3 -m http.server`) and exercise each acceptance criterion; check the browser console for errors. Stop any server you start. Fix issues and re-verify.
+6. Report: criteria met, how verified, and anything not verified.
 
 ## Step 5 — Independent review (cross-family reviewer)
 
-Get the implementation reviewed by a sub-agent running on a **different model family** from the one that wrote it, so it doesn't share the author's blind spots.
+After each implementation task, get that task's changes reviewed by a sub-agent running on a **different model family** from the one that wrote them, so it doesn't share the author's blind spots.
 
-1. Identify your own model family (Claude, GPT or Gemini). Pick a reviewer model from a **different** family from those available to the `task` tool (e.g. implemented on Claude → review on a GPT or Gemini model). If no model from another family is available, say so in chat and ask the user whether to proceed with a same-family reviewer; don't silently fall back.
-2. Launch it with the `task` tool: `agent_type: "code-review"`, `mode: "sync"`, and `model` set to the chosen cross-family model. Give it complete context, because it can't see this conversation:
-   - the ticket number, title and acceptance criteria;
-   - the branch and how to view the change (`git diff main...HEAD`, plus uncommitted/untracked files if not yet committed);
+1. Identify your own model family (Claude, GPT or Gemini). Pick a reviewer model from a **different** family from those available to the `task` tool (e.g. implemented on Claude → review on a GPT or Gemini model). If a different family cannot be selected or verified under the runtime's rules, say so and ask the user how to proceed; don't silently fall back or claim the requirement was met.
+2. Launch it with the `task` tool using `agent_type: "code-review"` and the chosen cross-family model when runtime permissions allow. Instruct the reviewer to load and follow the `code-review` skill; give it the path `.agents/skills/code-review/SKILL.md` and, if the skill cannot be loaded, instruct it to read and follow that file. Give it complete context, because it can't see this conversation:
+   - the ticket number, title and acceptance criteria, and the specific task's requirements;
+   - the exact changes made by this task, including staged, unstaged and untracked changes, distinguished from earlier or unrelated work;
    - the repo rules to check against: `AGENTS.md` (three static files, no frameworks/build step), `docs/api-contract.md` for backend behaviour, accessibility, and error/empty/loading states;
    - that it is **read-only**: report findings, don't edit files.
-3. Ask for findings ranked by severity (blocking / should-fix / nit), each with file and line, and an explicit verdict on whether every acceptance criterion is met.
+3. Ask for findings ranked by severity (blocking / should-fix / nit), each with file and line, and a verdict on the requirements addressed by this task. Do not claim that later, unimplemented acceptance criteria are met.
 4. **Triage → fix → re-review loop** (cap at 2 re-review rounds):
    - Triage each finding yourself. Fix every valid blocking and should-fix item; note any you reject with a one-line reason (don't silently drop a finding).
-   - Re-verify as in Step 4.
+   - Rerun the relevant tests and checks for this task, including when there are no findings. Report any checks that cannot be run.
+   - If there are no findings requiring fixes, finish this task's review after the checks; otherwise re-review the fixes below.
    - Send the fixes back to the **same reviewer agent** with `write_agent` (same-task follow-up, so it keeps the original context): list what you changed for each finding it raised, and ask it to re-review specifically whether those findings are resolved and whether the fixes introduced anything new. If the agent is no longer addressable, launch a fresh `code-review` task on the same cross-family model, scoped only to the diff since the last review plus the prior findings list.
    - If the reviewer confirms all blocking and should-fix items are resolved, exit the loop.
    - If it raises further blocking/should-fix items and you're under the 2-round cap, repeat the triage → fix → re-review step.
