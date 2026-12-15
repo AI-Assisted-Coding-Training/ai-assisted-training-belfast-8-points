@@ -17,6 +17,7 @@
   var session = null; // { roomId, name, ws, token, welcomed, userId, hostId, users, timers, leaving }
   var counter = 0;
   var ticketLabel = "";
+  var soundEnabled = false, soundTimer = null, soundSequence = 0;
 
   function show(view) {
     Object.keys(views).forEach(function (k) { views[k].hidden = k !== view; });
@@ -110,13 +111,54 @@
     if (s && s.timers) { s.timers.forEach(clearTimeout); s.timers = []; }
   }
 
-  function clearCelebration(s) {
+  function stopSound() {
+    soundSequence++;
+    if (soundTimer) clearTimeout(soundTimer);
+    soundTimer = null;
+    var audio = $("reaction-audio");
+    audio.pause();
+    audio.currentTime = 0;
+  }
+
+  function playSound(source) {
+    if (!soundEnabled) return;
+    stopSound();
+    var audio = $("reaction-audio");
+    var sequence = soundSequence;
+    audio.src = source;
+    audio.volume = 0.25;
+    function failed(error) {
+      if (sequence !== soundSequence) return;
+      stopSound();
+      console.error("Could not play the reaction sound:", error);
+      soundEnabled = false;
+      $("sound-btn").setAttribute("aria-pressed", "false");
+      $("sound-status").textContent = "Couldn't play sound. Turn sound effects on to try again.";
+    }
+    soundTimer = setTimeout(function () {
+      failed(new Error("Timed out loading the reaction sound."));
+    }, 2000);
+    audio.play().then(function () {
+      if (sequence !== soundSequence) return;
+      clearTimeout(soundTimer);
+      soundTimer = setTimeout(stopSound, 2400);
+      $("sound-status").textContent = "Sound effects are on for this page.";
+    }).catch(failed);
+  }
+
+  function hideCelebration(s) {
     if (s && s.celebrationTimer) {
       clearTimeout(s.celebrationTimer);
       s.celebrationTimer = null;
     }
     $("celebration").hidden = true;
     $("celebration-value").textContent = "";
+    $("disagreement").hidden = true;
+  }
+
+  function clearCelebration(s) {
+    hideCelebration(s);
+    stopSound();
   }
 
   function closeSocket(s) {
@@ -405,8 +447,18 @@
     clearCelebration(s);
     $("celebration-value").textContent = value;
     $("celebration").hidden = false;
+    playSound("celebration.mp3");
     s.celebrationTimer = setTimeout(function () {
-      if (session === s) clearCelebration(s);
+      if (session === s) hideCelebration(s);
+    }, 2400);
+  }
+
+  function showDisagreement(s) {
+    clearCelebration(s);
+    $("disagreement").hidden = false;
+    playSound("disagreement.wav");
+    s.celebrationTimer = setTimeout(function () {
+      if (session === s) hideCelebration(s);
     }, 2400);
   }
 
@@ -418,13 +470,14 @@
       return;
     }
     if (!revealed) {
+      if (s.celebrationRevealed) clearCelebration(s);
       s.celebrationRevealed = false;
-      clearCelebration(s);
       return;
     }
     if (!s.celebrationRevealed) {
       var value = unanimousNumericVote(msg);
       if (value !== null) showCelebration(s, value);
+      else if (drinkOutcomeType(s.votes) === "chaotic") showDisagreement(s);
     }
     s.celebrationRevealed = true;
   }
@@ -690,6 +743,16 @@
   $("leave-btn").addEventListener("click", function () { ticketLabel = ""; setMark(null); showLanding("You left the room."); });
   $("rejoin-btn").addEventListener("click", function () {
     if (session) connect(session.roomId, session.name, true);
+  });
+  $("sound-btn").addEventListener("click", function () {
+    soundEnabled = !soundEnabled;
+    $("sound-btn").setAttribute("aria-pressed", String(soundEnabled));
+    if (soundEnabled) {
+      playSound("celebration.mp3");
+    } else {
+      stopSound();
+      $("sound-status").textContent = "Sound effects are off. Turning them on plays a preview.";
+    }
   });
   document.querySelectorAll(".vote-card").forEach(function (button) {
     button.addEventListener("click", function () {

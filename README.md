@@ -34,6 +34,13 @@ Preflight check: Copilot Chat must reply to `Hello`.
 
 The application is built as a static site and deployed to GitHub Pages.
 
+## Sound credits
+
+Sounds are optional and off by default. Each participant can enable them in the room.
+
+- `celebration.mp3`: [Female Warrior Cheer](https://opengameart.org/content/female-warrior-cheer) by SkyRae, CC0 1.0; unmodified, retrieved 2026-12-15. SHA-256: `f8ff06ee7becd03296f346948717dc4b14280704f32cf3a5b28d4d1834ca7ee0`.
+- `disagreement.wav`: [Undead Moans](https://opengameart.org/content/undead-moans) by AntumDeluge, CC0 1.0; `undead-1.ogg` converted to PCM WAV, retrieved 2026-12-15. SHA-256: `5c2c32ce288cba63957d6323642cbaf895953c73b9fe0db27f64f42566800410`.
+
 ## How we work
 
 - Build the app from three static files: `index.html`, `styles.css` and `app.js`.
