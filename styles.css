@@ -181,6 +181,9 @@ ul.roster li:last-child { border-bottom: 0; }
 }
 .badge { font-family: var(--mono); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: .05rem .55rem; }
 .badge.you { border-color: var(--ok); color: var(--ok); }
+#waiting-panel { background: var(--felt-dark); border-color: var(--brass-lo); }
+#waiting-panel p { margin: .5rem 0; }
+.waiting-list { margin: 0; padding-left: 1.5rem; overflow-wrap: anywhere; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .footer {
