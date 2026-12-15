@@ -163,6 +163,9 @@ main > section#room { max-width: 1180px; }
 .share dd { margin: 0 0 .75rem; }
 .code { font-size: 1.9rem; font-weight: 500; letter-spacing: .08em; color: var(--brass-hi); font-family: var(--mono); overflow-wrap: anywhere; }
 .linkbox { display: block; width: 100%; padding: .5rem .75rem; background: var(--inset); border: 1px dashed var(--line); border-radius: 8px; overflow-wrap: anywhere; font-family: var(--mono); font-size: .9rem; }
+.qr-panel { margin-top: 1rem; }
+.qr-panel .hint { margin: 0 0 .75rem; }
+.qr-image { display: block; width: min(100%, 240px); height: auto; background: #fff; shape-rendering: crispEdges; }
 
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .section-heading h2 { margin-bottom: 0; }
