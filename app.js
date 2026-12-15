@@ -165,7 +165,9 @@
       renderRoster(prev);
       renderVoting();
       renderResults();
-      $("vote-status").textContent = "";
+      var current = currentUser(s);
+      $("vote-status").textContent = s.revealed ? "Estimates revealed. Voting is locked until the next round." :
+        current && current.hasVoted ? "Your latest submitted choice is private until reveal. You can change it before reveal." : "";
     } else if (msg.type === "error") {
       if (s.pendingValue !== null) {
         s.pendingValue = null;
