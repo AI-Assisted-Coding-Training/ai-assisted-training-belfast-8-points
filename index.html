@@ -96,10 +96,15 @@
       </dl>
       <div class="actions">
         <button type="button" id="copy-btn">Copy link</button>
+        <button type="button" id="qr-btn" aria-expanded="false" aria-controls="qr-panel">Show QR code</button>
         <button type="button" id="rejoin-btn" hidden>Rejoin room</button>
         <button type="button" id="leave-btn" class="secondary">Leave room</button>
       </div>
       <p id="copy-msg" class="hint" role="status"></p>
+      <div id="qr-panel" class="qr-panel" hidden>
+        <p id="qr-message" class="hint" role="status"></p>
+        <div id="qr-image"></div>
+      </div>
     </div>
     <div class="panel" id="voting-panel">
       <div class="section-heading">
