@@ -112,7 +112,8 @@
     var s = session = {
       roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null,
       users: [], revealed: false, votes: null, selectedValue: null, confirmedValue: null, pendingValue: null,
-      timers: [], celebrationRevealed: null, celebrationTimer: null, leaving: false
+      timers: [], celebrationRevealed: null, celebrationTimer: null,
+      nextWobble: false, wobbleRound: false, leaving: false
     };
     $("create-btn").disabled = true;
     $("join-btn").disabled = true;
@@ -168,6 +169,16 @@
       var resetDetected = msg.revealed !== true && sameParticipants &&
         prev.some(function (u) { return u.hasVoted; }) &&
         !nextUsers.some(function (u) { return u.hasVoted; });
+      var wasRevealed = s.revealed;
+      if (msg.revealed === true && !wasRevealed) {
+        s.nextWobble = disagreedWithOthers(s.userId, nextUsers, msg.votes);
+        s.wobbleRound = false;
+      } else if (msg.revealed !== true && wasRevealed) {
+        s.wobbleRound = s.nextWobble;
+        s.nextWobble = false;
+      } else if (resetDetected) {
+        s.wobbleRound = false;
+      }
       s.users = nextUsers;
       s.revealed = msg.revealed === true;
       s.votes = s.revealed && msg.votes && typeof msg.votes === "object" ? msg.votes : null;
@@ -295,6 +306,20 @@
     p.textContent = text;
     n.appendChild(p);
     n.hidden = false;
+  }
+
+  function disagreedWithOthers(userId, users, votes) {
+    if (!votes || typeof votes !== "object" || Array.isArray(votes)) return false;
+    var deck = Array.from(document.querySelectorAll(".vote-card")).map(function (card) {
+      return card.getAttribute("data-value");
+    }).filter(function (value) { return /^\d+$/.test(value); });
+    var own = typeof votes[userId] === "string" ? deck.indexOf(votes[userId].trim()) : -1;
+    if (own < 0 || !users.some(function (user) { return user.id === userId; })) return false;
+    var others = users.filter(function (user) {
+      return user.id !== userId && typeof votes[user.id] === "string" &&
+        deck.indexOf(votes[user.id].trim()) !== -1;
+    }).map(function (user) { return deck.indexOf(votes[user.id].trim()); });
+    return others.length > 0 && others.every(function (index) { return Math.abs(index - own) >= 2; });
   }
 
   function unanimousNumericVote(msg) {
@@ -467,6 +492,9 @@
     var user = currentUser(s);
     var isHost = !!(s && s.hostId && s.hostId === s.userId);
     var hasVotes = !!(s && s.users.some(function (u) { return u.hasVoted; }));
+    var wobble = !!(online && s && s.wobbleRound && !s.revealed && user && !user.hasVoted);
+    $("wobble-notice").hidden = !wobble;
+    $("vote-options").classList.toggle("is-wobbly", wobble);
     var waiting = $("waiting-state");
     var waitingText = "";
     if (online && s && !s.revealed) {
