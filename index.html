@@ -102,6 +102,16 @@
       <ul id="roster" class="roster" aria-labelledby="roster-h"></ul>
       <p id="roster-live" class="sr" aria-live="polite"></p>
     </div>
+    <div class="panel" id="voting-panel">
+      <h2 id="voting-h">Your estimate</h2>
+      <p id="voting-help" class="panel-sub">Choose a card. You can change it until the host reveals the estimates.</p>
+      <div id="cards" class="cards" role="group" aria-labelledby="voting-h"></div>
+      <p id="vote-status" class="hint" role="status"></p>
+      <div id="host-actions" class="actions" hidden>
+        <button type="button" id="reveal-btn">Reveal estimates</button>
+        <button type="button" id="reset-btn" class="secondary" hidden>Start new round</button>
+      </div>
+    </div>
   </section>
 
 </main>
