@@ -1,11 +1,11 @@
 ---
 name: implement-github-story
-description: Implement a backlog ticket end to end from its GitHub issue URL (e.g. "implement https://github.com/AI-Assisted-Coding-Training/ai-assisted-training-belfast-8-points/issues/7"). Fetches the ticket from the Planning Poker GitHub Project, drafts a plan, reviews it, implements it, then hands off to the create-pull-request skill. Use whenever the user asks to implement, build, deliver or work on a ticket/story/issue.
+description: Implement a backlog ticket end to end from its GitHub issue URL (e.g. "implement https://github.com/AI-Assisted-Coding-Training/ai-assisted-training-belfast-8-points/issues/7"). Fetches the ticket from the Planning Poker GitHub Project, drafts a plan, reviews it, implements it, has the result reviewed by a sub-agent from a different model family, then hands off to the create-pull-request skill. Use whenever the user asks to implement, build, deliver or work on a ticket/story/issue.
 ---
 
 # Implement
 
-Deliver one backlog ticket: **fetch → plan → review → implement → pull request**.
+Deliver one backlog ticket: **fetch → plan → review → implement → independent review → pull request**.
 
 ## Core Rules
 
@@ -59,6 +59,26 @@ Project: https://github.com/orgs/AI-Assisted-Coding-Training/projects/23/views/1
 4. If the work changes how future agents should work (new file/folder, dependency, URL scheme, process), update `AGENTS.md` in the same change.
 5. Report: criteria met, how verified, anything not verified.
 
-## Step 5 — Pull request
+## Step 5 — Independent review (cross-family reviewer)
+
+Get the implementation reviewed by a sub-agent running on a **different model family** from the one that wrote it, so it doesn't share the author's blind spots.
+
+1. Identify your own model family (Claude, GPT or Gemini). Pick a reviewer model from a **different** family from those available to the `task` tool (e.g. implemented on Claude → review on a GPT or Gemini model). If no model from another family is available, say so in chat and ask the user whether to proceed with a same-family reviewer; don't silently fall back.
+2. Launch it with the `task` tool: `agent_type: "code-review"`, `mode: "sync"`, and `model` set to the chosen cross-family model. Give it complete context, because it can't see this conversation:
+   - the ticket number, title and acceptance criteria;
+   - the branch and how to view the change (`git diff main...HEAD`, plus uncommitted/untracked files if not yet committed);
+   - the repo rules to check against: `AGENTS.md` (three static files, no frameworks/build step), `docs/api-contract.md` for backend behaviour, accessibility, and error/empty/loading states;
+   - that it is **read-only**: report findings, don't edit files.
+3. Ask for findings ranked by severity (blocking / should-fix / nit), each with file and line, and an explicit verdict on whether every acceptance criterion is met.
+4. **Triage → fix → re-review loop** (cap at 2 re-review rounds):
+   - Triage each finding yourself. Fix every valid blocking and should-fix item; note any you reject with a one-line reason (don't silently drop a finding).
+   - Re-verify as in Step 4.
+   - Send the fixes back to the **same reviewer agent** with `write_agent` (same-task follow-up, so it keeps the original context): list what you changed for each finding it raised, and ask it to re-review specifically whether those findings are resolved and whether the fixes introduced anything new. If the agent is no longer addressable, launch a fresh `code-review` task on the same cross-family model, scoped only to the diff since the last review plus the prior findings list.
+   - If the reviewer confirms all blocking and should-fix items are resolved, exit the loop.
+   - If it raises further blocking/should-fix items and you're under the 2-round cap, repeat the triage → fix → re-review step.
+   - If blocking items remain after 2 rounds, stop: don't open the PR. Report the outstanding items to the user in chat and ask how to proceed (accept the risk, keep iterating, or rework the approach).
+5. Report in chat: reviewer model used, number of rounds, findings, what was fixed, what was declined and why, and final reviewer verdict. Carry this into the PR description's Testing section.
+
+## Step 6 — Pull request
 
 Invoke the `create-pull-request` skill and follow it fully (its own approval gate, draft PR, `Closes #N`). Tell it the issue number `N` so it doesn't have to infer it. Then share the PR URL.
