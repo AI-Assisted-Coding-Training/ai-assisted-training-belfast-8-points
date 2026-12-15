@@ -152,6 +152,12 @@ ul.roster li:last-child { border-bottom: 0; }
 }
 .badge { font-family: var(--mono); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: .05rem .55rem; }
 .badge.you { border-color: var(--ok); color: var(--ok); }
+.badge.voted { border-color: var(--brass-hi); color: var(--brass-hi); }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; }
+.card { min-height: 64px; justify-content: center; padding: .5rem; font-family: var(--display); font-size: 1.5rem; background: #f2dfc2; color: #28170e; border: 2px solid transparent; }
+.card.selected { border-color: var(--brass-hi); box-shadow: 0 0 0 3px var(--accent); }
+.card:disabled { opacity: .65; cursor: not-allowed; }
+.card.selected:disabled { opacity: 1; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .footer {
@@ -169,4 +175,8 @@ ul.roster li:last-child { border-bottom: 0; }
   h2 { font-size: 2rem; }
   main { padding: 2rem 1rem; }
   .star { display: none; }
+}
+@media (max-width: 430px) {
+  .cards { grid-template-columns: repeat(4, minmax(48px, 1fr)); gap: .4rem; }
+  .card { min-height: 56px; }
 }

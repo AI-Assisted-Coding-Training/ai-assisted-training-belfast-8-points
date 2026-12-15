@@ -9,7 +9,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var views = { landing: $("landing"), connecting: $("connecting"), room: $("room") };
 
-  var session = null; // { roomId, name, ws, token, welcomed, userId, hostId, users, timers, leaving }
+  var session = null; // { roomId, name, ws, token, welcomed, userId, hostId, users, revealed, votes, myVote, timers, leaving }
   var counter = 0;
 
   function show(view) {
@@ -94,7 +94,7 @@
 
   function connect(roomId, name, isRejoin) {
     closeSocket(session);
-    var s = session = { roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null, users: [], timers: [], leaving: false };
+    var s = session = { roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null, users: [], revealed: false, votes: null, myVote: null, timers: [], leaving: false };
     $("create-btn").disabled = true;
     $("join-btn").disabled = true;
     $("connecting-msg").textContent = "Opening a connection to the room.";
@@ -143,7 +143,16 @@
       var prev = s.users;
       s.hostId = msg.hostId;
       s.users = Array.isArray(msg.users) ? msg.users : [];
+      s.revealed = msg.revealed === true;
+      s.votes = s.revealed && msg.votes && typeof msg.votes === "object" ? msg.votes : null;
+      if (s.revealed) {
+        s.myVote = s.votes && s.userId ? (s.votes[s.userId] || null) : null;
+      } else {
+        var me = s.users.find(function (u) { return u.id === s.userId; });
+        if (!me || !me.hasVoted) s.myVote = null;
+      }
       renderRoster(prev);
+      renderVoting();
     } else if (msg.type === "error") {
       showRoomNotice(typeof msg.message === "string" ? msg.message : "The service reported an error.");
     }
@@ -175,7 +184,11 @@
     s.ws = null;
     s.users = [];
     s.hostId = null;
+    s.revealed = false;
+    s.votes = null;
+    s.myVote = null;
     renderRoster([]);
+    renderVoting();
     $("roster-panel").hidden = true;
     setStatus(false, "Disconnected");
     showRoomNotice((shutdown ? "The service is restarting. " : "You were disconnected. ") +
@@ -237,6 +250,7 @@
       li.appendChild(nm);
       if (u.id === s.userId) li.appendChild(badge("You", "badge you"));
       if (u.id === s.hostId) li.appendChild(badge("Host", "badge"));
+      if (!s.revealed && u.hasVoted) li.appendChild(badge("Voted", "badge voted"));
       list.appendChild(li);
     });
     $("count").textContent = s.users.length;
@@ -262,6 +276,50 @@
     b.className = cls;
     b.textContent = text;
     return b;
+  }
+
+  var CARD_VALUES = ["1", "2", "3", "5", "8", "13", "21", "?"];
+
+  function send(type, value) {
+    if (!session || !session.ws || session.ws.readyState !== WebSocket.OPEN) {
+      showRoomNotice("You are disconnected. Rejoin the room before trying that action.");
+      return;
+    }
+    var msg = { type: type };
+    if (value !== undefined) msg.value = value;
+    if (type === "vote") {
+      session.myVote = value;
+      renderVoting();
+    }
+    session.ws.send(JSON.stringify(msg));
+  }
+
+  function renderVoting() {
+    var s = session;
+    if (!s || !$("cards")) return;
+    var isHost = s.userId && s.userId === s.hostId;
+    var cards = $("cards");
+    cards.textContent = "";
+    CARD_VALUES.forEach(function (value) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "card" + (s.myVote === value && !s.revealed ? " selected" : "");
+      button.textContent = value;
+      button.setAttribute("aria-label", value === "?" ? "Unknown estimate" : value + " points");
+      button.setAttribute("aria-pressed", s.myVote === value && !s.revealed ? "true" : "false");
+      button.disabled = s.revealed || !s.welcomed;
+      button.addEventListener("click", function () { send("vote", value); });
+      cards.appendChild(button);
+    });
+    $("voting-help").textContent = s.revealed
+      ? "Estimates are revealed. Start a new round to vote again."
+      : "Choose a card. You can change it until the host reveals the estimates.";
+    $("vote-status").textContent = s.revealed
+      ? "Your estimate: " + (s.myVote || "not submitted") + "."
+      : s.myVote ? "Your estimate is hidden from the room." : "No estimate submitted yet.";
+    $("host-actions").hidden = !isHost;
+    $("reveal-btn").hidden = s.revealed;
+    $("reset-btn").hidden = !s.revealed;
   }
 
   function submitJoin(roomId) {
@@ -296,6 +354,8 @@
   $("rejoin-btn").addEventListener("click", function () {
     if (session) connect(session.roomId, session.name, true);
   });
+  $("reveal-btn").addEventListener("click", function () { send("reveal"); });
+  $("reset-btn").addEventListener("click", function () { send("reset"); });
   $("copy-btn").addEventListener("click", function () {
     var link = $("room-link").textContent;
     var done = function () { $("copy-msg").textContent = "Link copied."; };
