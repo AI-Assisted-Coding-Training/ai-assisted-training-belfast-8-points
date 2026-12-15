@@ -177,6 +177,22 @@ button.vote-card.vote-unknown { background: linear-gradient(160deg, #29444b, #1d
 .dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 .status.off .dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
 
+.celebration {
+  display: flex; align-items: center; gap: .7rem; width: fit-content; max-width: 100%;
+  margin: 0 0 1rem; padding: .6rem .9rem; border: 1px solid var(--brass-hi);
+  border-radius: 999px; background: rgba(15, 29, 23, .9); color: var(--brass-hi);
+  pointer-events: none; overflow-wrap: anywhere;
+}
+.celebration-glasses { font-size: 1.35rem; line-height: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .celebration-glasses { animation: raise-glasses 2s ease-in-out 2; }
+}
+@keyframes raise-glasses {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  25% { transform: rotate(-12deg) translateY(-.2rem); }
+  75% { transform: rotate(12deg) translateY(-.2rem); }
+}
+
 ul.roster { list-style: none; margin: 0; padding: 0; }
 ul.roster li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 ul.roster li:last-child { border-bottom: 0; }

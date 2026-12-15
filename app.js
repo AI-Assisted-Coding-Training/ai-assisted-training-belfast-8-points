@@ -62,9 +62,19 @@
     if (s && s.timers) { s.timers.forEach(clearTimeout); s.timers = []; }
   }
 
+  function clearCelebration(s) {
+    if (s && s.celebrationTimer) {
+      clearTimeout(s.celebrationTimer);
+      s.celebrationTimer = null;
+    }
+    $("celebration").hidden = true;
+    $("celebration-value").textContent = "";
+  }
+
   function closeSocket(s) {
     if (!s) return;
     clearTimers(s);
+    clearCelebration(s);
     s.leaving = true;
     if (s.ws) {
       s.ws.onopen = s.ws.onmessage = s.ws.onerror = s.ws.onclose = null;
@@ -102,7 +112,7 @@
     var s = session = {
       roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null,
       users: [], revealed: false, votes: null, selectedValue: null, confirmedValue: null, pendingValue: null,
-      timers: [], leaving: false
+      timers: [], celebrationRevealed: null, celebrationTimer: null, leaving: false
     };
     $("create-btn").disabled = true;
     $("join-btn").disabled = true;
@@ -167,6 +177,7 @@
         s.pendingValue = null;
       }
       reconcileVote(s);
+      handleReveal(s, msg);
       renderRoster(prev);
       renderVoting();
       renderResults();
@@ -246,6 +257,7 @@
   function onClose(s, ev) {
     if (s.leaving) return;
     clearTimers(s);
+    clearCelebration(s);
     if (!s.welcomed) {
       failConnect(s, "The connection was refused or closed" + (ev && ev.code ? " (code " + ev.code + ")." : "."));
       return;
@@ -283,6 +295,60 @@
     p.textContent = text;
     n.appendChild(p);
     n.hidden = false;
+  }
+
+  function unanimousNumericVote(msg) {
+    if (msg.revealed !== true || !Array.isArray(msg.users) || msg.users.length < 2) return null;
+    var votes = msg.votes;
+    if (!votes || typeof votes !== "object" || Array.isArray(votes)) return null;
+    var ids = {};
+    var value = null;
+    for (var i = 0; i < msg.users.length; i++) {
+      var user = msg.users[i];
+      if (!user || typeof user.id !== "string" || !user.id || ids[user.id] || user.hasVoted !== true ||
+          !Object.prototype.hasOwnProperty.call(votes, user.id) || typeof votes[user.id] !== "string") return null;
+      ids[user.id] = true;
+      var raw = votes[user.id].trim();
+      if (!/^\d+(?:\.\d+)?$/.test(raw)) return null;
+      var numeric = Number(raw);
+      if (!Number.isFinite(numeric)) return null;
+      if (value === null) value = { numeric: numeric, display: raw };
+      else if (value.numeric !== numeric) return null;
+    }
+    var voteIds = Object.keys(votes);
+    if (voteIds.length !== msg.users.length) return null;
+    for (var j = 0; j < voteIds.length; j++) {
+      if (!ids[voteIds[j]]) return null;
+    }
+    return value && value.display;
+  }
+
+  function showCelebration(s, value) {
+    clearCelebration(s);
+    $("celebration-value").textContent = value;
+    $("celebration").hidden = false;
+    s.celebrationTimer = setTimeout(function () {
+      if (session === s) clearCelebration(s);
+    }, 2400);
+  }
+
+  function handleReveal(s, msg) {
+    var revealed = msg.revealed === true;
+    if (s.celebrationRevealed === null) {
+      s.celebrationRevealed = revealed;
+      if (!revealed) clearCelebration(s);
+      return;
+    }
+    if (!revealed) {
+      s.celebrationRevealed = false;
+      clearCelebration(s);
+      return;
+    }
+    if (!s.celebrationRevealed) {
+      var value = unanimousNumericVote(msg);
+      if (value !== null) showCelebration(s, value);
+    }
+    s.celebrationRevealed = true;
   }
 
   function renderRoomHeader() {
