@@ -81,6 +81,7 @@
   function showLanding(notice, noticeBad) {
     closeSocket(session);
     session = null;
+    clearWaiting();
     history.replaceState(null, "", location.pathname);
     var n = $("landing-notice");
     n.textContent = notice || "";
@@ -94,6 +95,7 @@
 
   function connect(roomId, name, isRejoin) {
     closeSocket(session);
+    clearWaiting();
     var s = session = {
       roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null,
       users: [], revealed: false, votes: null, selectedValue: null, confirmedValue: null, pendingValue: null,
@@ -165,6 +167,7 @@
       renderRoster(prev);
       renderVoting();
       renderResults();
+      renderWaiting(s.users, msg.revealed);
       var current = currentUser(s);
       $("vote-status").textContent = s.revealed ? "Estimates revealed. Voting is locked until the next round." :
         current && current.hasVoted ? "Your latest submitted choice is private until reveal. You can change it before reveal." : "";
@@ -256,6 +259,7 @@
     renderRoster([]);
     renderVoting();
     renderResults();
+    clearWaiting();
     $("roster-panel").hidden = true;
     setStatus(false, "Disconnected");
     showRoomNotice((shutdown ? "The service is restarting. " : "You were disconnected. ") +
@@ -289,14 +293,54 @@
 
   // Roster entries are keyed by id; duplicate display names get a stable suffix based on join order.
   function labels(users) {
-    var seen = {}, out = {};
-    users.forEach(function (u) { seen[u.name] = (seen[u.name] || 0) + 1; });
-    var idx = {};
+    var seen = Object.create(null), out = Object.create(null), used = Object.create(null);
     users.forEach(function (u) {
-      if (seen[u.name] > 1) { idx[u.name] = (idx[u.name] || 0) + 1; out[u.id] = u.name + " (" + idx[u.name] + ")"; }
-      else out[u.id] = u.name;
+      seen[u.name] = (seen[u.name] || 0) + 1;
+      used[u.name] = true;
+    });
+    var idx = Object.create(null);
+    users.forEach(function (u) {
+      if (seen[u.name] > 1) {
+        var label;
+        do {
+          idx[u.name] = (idx[u.name] || 0) + 1;
+          label = u.name + " (" + idx[u.name] + ")";
+        } while (used[label]);
+        used[label] = true;
+        out[u.id] = label;
+      } else out[u.id] = u.name;
     });
     return out;
+  }
+
+  function clearWaiting(announcement) {
+    $("waiting-panel").hidden = true;
+    $("waiting-list").textContent = "";
+    $("waiting-live").textContent = announcement || "";
+  }
+
+  function renderWaiting(users, revealed) {
+    var names = labels(users);
+    var waiting = revealed === false ? users.filter(function (u) { return u.hasVoted === false; }) : [];
+    if (!waiting.length) {
+      if (!$("waiting-panel").hidden) {
+        clearWaiting(revealed === true ? "Votes have been revealed." :
+          revealed === false && users.length ? "All orders are in." : "");
+      }
+      return;
+    }
+
+    var announcement = "Waiting for orders from: " + waiting.map(function (u) { return names[u.id]; }).join(", ") + ".";
+    if ($("waiting-live").textContent === announcement && !$("waiting-panel").hidden) return;
+    var list = $("waiting-list");
+    list.textContent = "";
+    waiting.forEach(function (u) {
+      var item = document.createElement("li");
+      item.textContent = names[u.id];
+      list.appendChild(item);
+    });
+    $("waiting-panel").hidden = false;
+    $("waiting-live").textContent = announcement;
   }
 
   function renderRoster(prev) {
