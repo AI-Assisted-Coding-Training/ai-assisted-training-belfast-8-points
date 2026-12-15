@@ -94,7 +94,11 @@
 
   function connect(roomId, name, isRejoin) {
     closeSocket(session);
-    var s = session = { roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null, users: [], timers: [], leaving: false };
+    var s = session = {
+      roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null,
+      users: [], revealed: false, votes: null, selectedValue: null, confirmedValue: null, pendingValue: null,
+      timers: [], leaving: false
+    };
     $("create-btn").disabled = true;
     $("join-btn").disabled = true;
     $("connecting-msg").textContent = "Opening a connection to the room.";
@@ -142,10 +146,77 @@
       if (!s.welcomed) enterRoom(s);
       var prev = s.users;
       s.hostId = msg.hostId;
-      s.users = Array.isArray(msg.users) ? msg.users : [];
+      var nextUsers = Array.isArray(msg.users) ? msg.users : [];
+      var sameParticipants = prev.length === nextUsers.length && prev.every(function (u) {
+        return nextUsers.some(function (next) { return next.id === u.id; });
+      });
+      var resetDetected = msg.revealed !== true && sameParticipants &&
+        prev.some(function (u) { return u.hasVoted; }) &&
+        !nextUsers.some(function (u) { return u.hasVoted; });
+      s.users = nextUsers;
+      s.revealed = msg.revealed === true;
+      s.votes = s.revealed && msg.votes && typeof msg.votes === "object" ? msg.votes : null;
+      if (resetDetected) {
+        s.selectedValue = null;
+        s.confirmedValue = null;
+        s.pendingValue = null;
+      }
+      reconcileVote(s);
       renderRoster(prev);
+      renderVoting();
+      renderResults();
+      $("vote-status").textContent = "";
     } else if (msg.type === "error") {
-      showRoomNotice(typeof msg.message === "string" ? msg.message : "The service reported an error.");
+      if (s.pendingValue !== null) {
+        s.pendingValue = null;
+        s.selectedValue = s.confirmedValue;
+      }
+      $("vote-status").textContent = typeof msg.message === "string" ? msg.message : "The service reported an error.";
+      renderVoting();
+    }
+  }
+
+  function currentUser(s) {
+    if (!s) return null;
+    return s.users.find(function (u) { return u.id === s.userId; }) || null;
+  }
+
+  function reconcileVote(s) {
+    var user = currentUser(s);
+    if (s.revealed) {
+      s.pendingValue = null;
+      s.confirmedValue = user && s.votes && typeof s.votes[s.userId] === "string" ? s.votes[s.userId] : null;
+      s.selectedValue = s.confirmedValue;
+    } else if (s.pendingValue !== null && user && user.hasVoted) {
+      s.confirmedValue = s.pendingValue;
+      s.selectedValue = s.pendingValue;
+      s.pendingValue = null;
+    } else if (s.pendingValue === null && (!user || !user.hasVoted) && s.confirmedValue !== null) {
+      s.confirmedValue = null;
+      s.selectedValue = null;
+    }
+  }
+
+  function connected(s) {
+    return !!(s && s.welcomed && s.ws && s.ws.readyState === WebSocket.OPEN);
+  }
+
+  function sendMessage(type, value) {
+    var s = session;
+    if (!connected(s)) {
+      $("vote-status").textContent = "You are not connected. Rejoin the room before sending an estimate.";
+      renderVoting();
+      return false;
+    }
+    var message = { type: type };
+    if (value !== undefined) message.value = value;
+    try {
+      s.ws.send(JSON.stringify(message));
+      return true;
+    } catch (e) {
+      $("vote-status").textContent = "The action could not be sent. Check your connection and try again.";
+      renderVoting();
+      return false;
     }
   }
 
@@ -175,7 +246,14 @@
     s.ws = null;
     s.users = [];
     s.hostId = null;
+    s.revealed = false;
+    s.votes = null;
+    s.selectedValue = null;
+    s.confirmedValue = null;
+    s.pendingValue = null;
     renderRoster([]);
+    renderVoting();
+    renderResults();
     $("roster-panel").hidden = true;
     setStatus(false, "Disconnected");
     showRoomNotice((shutdown ? "The service is restarting. " : "You were disconnected. ") +
@@ -237,6 +315,10 @@
       li.appendChild(nm);
       if (u.id === s.userId) li.appendChild(badge("You", "badge you"));
       if (u.id === s.hostId) li.appendChild(badge("Host", "badge"));
+      var state = document.createElement("span");
+      state.className = "participant-state" + (u.hasVoted ? " voted" : "");
+      state.textContent = u.hasVoted ? "Voted" : "Waiting";
+      li.appendChild(state);
       list.appendChild(li);
     });
     $("count").textContent = s.users.length;
@@ -262,6 +344,63 @@
     b.className = cls;
     b.textContent = text;
     return b;
+  }
+
+  function renderVoting() {
+    var s = session;
+    var online = connected(s);
+    var user = currentUser(s);
+    var isHost = !!(s && s.hostId && s.hostId === s.userId);
+    var hasVotes = !!(s && s.users.some(function (u) { return u.hasVoted; }));
+    var buttons = document.querySelectorAll(".vote-card");
+    buttons.forEach(function (button) {
+      var value = button.getAttribute("data-value");
+      button.setAttribute("aria-pressed", String(!!(s && s.selectedValue === value)));
+      button.disabled = !online || !s || s.revealed || s.pendingValue !== null;
+    });
+    $("submit-vote-btn").disabled = !online || !s || s.revealed || s.pendingValue !== null ||
+      !s.selectedValue || !(user && (user.hasVoted || s.selectedValue !== null));
+    $("host-controls").hidden = !isHost;
+    $("reveal-btn").disabled = !online || !s || s.revealed;
+    $("reset-btn").disabled = !online || !s || (!s.revealed && !hasVotes);
+    $("round-status").textContent = !online ? "Waiting for connection" :
+      s.revealed ? "Estimates revealed" : (hasVotes ? "Estimates are being gathered" : "Waiting for estimates");
+  }
+
+  function renderResults() {
+    var s = session;
+    var panel = $("results-panel");
+    var results = $("results");
+    results.textContent = "";
+    if (!s || !s.revealed) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    var names = labels(s.users);
+    var votes = s.votes || {};
+    var count = 0;
+    s.users.forEach(function (u) {
+      if (!Object.prototype.hasOwnProperty.call(votes, u.id)) return;
+      count++;
+      var item = document.createElement("div");
+      item.className = "result";
+      var name = document.createElement("span");
+      name.className = "result-name";
+      name.textContent = names[u.id];
+      var value = document.createElement("strong");
+      value.className = "result-value";
+      value.textContent = String(votes[u.id]);
+      item.appendChild(name);
+      item.appendChild(value);
+      results.appendChild(item);
+    });
+    if (!count) {
+      var empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "No estimates were submitted this round.";
+      results.appendChild(empty);
+    }
   }
 
   function submitJoin(roomId) {
@@ -295,6 +434,29 @@
   $("leave-btn").addEventListener("click", function () { setMark(null); showLanding("You left the room."); });
   $("rejoin-btn").addEventListener("click", function () {
     if (session) connect(session.roomId, session.name, true);
+  });
+  document.querySelectorAll(".vote-card").forEach(function (button) {
+    button.addEventListener("click", function () {
+      if (!session || session.revealed || session.pendingValue !== null) return;
+      session.selectedValue = button.getAttribute("data-value");
+      $("vote-status").textContent = "Estimate selected. Submit when you are ready.";
+      renderVoting();
+    });
+  });
+  $("submit-vote-btn").addEventListener("click", function () {
+    var s = session;
+    if (!s || s.selectedValue === null || s.revealed || s.pendingValue !== null) return;
+    var value = s.selectedValue;
+    if (!sendMessage("vote", value)) return;
+    s.pendingValue = value;
+    $("vote-status").textContent = "Estimate submitted; waiting for the room update.";
+    renderVoting();
+  });
+  $("reveal-btn").addEventListener("click", function () {
+    if (sendMessage("reveal")) $("vote-status").textContent = "Reveal requested; waiting for the room update.";
+  });
+  $("reset-btn").addEventListener("click", function () {
+    if (sendMessage("reset")) $("vote-status").textContent = "New round requested; waiting for the room update.";
   });
   $("copy-btn").addEventListener("click", function () {
     var link = $("room-link").textContent;
