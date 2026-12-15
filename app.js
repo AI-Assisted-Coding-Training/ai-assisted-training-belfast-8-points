@@ -398,6 +398,30 @@
     var user = currentUser(s);
     var isHost = !!(s && s.hostId && s.hostId === s.userId);
     var hasVotes = !!(s && s.users.some(function (u) { return u.hasVoted; }));
+    var waiting = $("waiting-state");
+    var waitingText = "";
+    if (online && s && !s.revealed) {
+      var names = labels(s.users);
+      var outstanding = s.users.filter(function (u) { return !u.hasVoted; });
+      if (outstanding.length) {
+        var waitingNames = outstanding.map(function (u) {
+          return u.id === s.userId ? "you" : names[u.id];
+        });
+        if (outstanding.length === 1 && outstanding[0].id === s.userId) {
+          waitingText = "The table is still being set. Waiting for you to place your estimate.";
+        } else {
+          var visibleNames = waitingNames.slice(0, 5);
+          if (waitingNames.length > 5) {
+            visibleNames.push("and " + (waitingNames.length - 5) + " more");
+          }
+          var last = visibleNames.pop();
+          var list = visibleNames.length ? visibleNames.join(", ") + " and " + last : last;
+          waitingText = "The table is still being set. Waiting on " + list + " to place an estimate.";
+        }
+      }
+    }
+    if (waiting.textContent !== waitingText) waiting.textContent = waitingText;
+    waiting.hidden = !waitingText;
     var buttons = document.querySelectorAll(".vote-card");
     buttons.forEach(function (button) {
       var value = button.getAttribute("data-value");
