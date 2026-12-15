@@ -97,6 +97,38 @@
       </div>
       <p id="copy-msg" class="hint" role="status"></p>
     </div>
+    <div class="panel" id="voting-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">The current round</p>
+          <h2 id="voting-h">Cast your estimate</h2>
+        </div>
+        <p id="round-status" class="round-status" role="status"></p>
+      </div>
+      <div id="vote-status" class="vote-status" role="status" aria-live="polite"></div>
+      <div id="vote-options" class="vote-grid" role="group" aria-labelledby="voting-h">
+        <button type="button" class="vote-card" data-value="1" aria-pressed="false">1</button>
+        <button type="button" class="vote-card" data-value="2" aria-pressed="false">2</button>
+        <button type="button" class="vote-card" data-value="3" aria-pressed="false">3</button>
+        <button type="button" class="vote-card" data-value="5" aria-pressed="false">5</button>
+        <button type="button" class="vote-card" data-value="8" aria-pressed="false">8</button>
+        <button type="button" class="vote-card" data-value="13" aria-pressed="false">13</button>
+        <button type="button" class="vote-card" data-value="21" aria-pressed="false">21</button>
+        <button type="button" class="vote-card vote-unknown" data-value="?" aria-label="Unknown estimate" aria-pressed="false">?</button>
+      </div>
+      <div class="vote-actions">
+        <button type="button" id="submit-vote-btn" class="primary">Submit estimate</button>
+        <div id="host-controls" class="host-controls" hidden>
+          <button type="button" id="reveal-btn" class="primary">Reveal estimates</button>
+          <button type="button" id="reset-btn" class="secondary">Start new round</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel" id="results-panel" hidden>
+      <p class="eyebrow">The reveal</p>
+      <h2 id="results-h">Round results</h2>
+      <div id="results" class="results" aria-labelledby="results-h"></div>
+    </div>
     <div class="panel" id="roster-panel">
       <h2 id="roster-h">Participants (<span id="count">0</span>)</h2>
       <ul id="roster" class="roster" aria-labelledby="roster-h"></ul>

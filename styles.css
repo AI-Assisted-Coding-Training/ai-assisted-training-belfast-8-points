@@ -139,6 +139,28 @@ button:focus-visible, input:focus-visible, .linkbox:focus-visible { outline: 3px
 .code { font-size: 1.9rem; font-weight: 500; letter-spacing: .08em; color: var(--brass-hi); font-family: var(--mono); overflow-wrap: anywhere; }
 .linkbox { display: block; width: 100%; padding: .5rem .75rem; background: var(--inset); border: 1px dashed var(--line); border-radius: 8px; overflow-wrap: anywhere; font-family: var(--mono); font-size: .9rem; }
 
+.section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.section-heading h2 { margin-bottom: 0; }
+.eyebrow { margin: 0; font-size: .7rem; }
+.round-status { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; text-align: right; }
+.vote-status { min-height: 1.5rem; margin: 1rem 0 .75rem; color: var(--muted); }
+.vote-status:empty { margin: .4rem 0; }
+.vote-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; }
+button.vote-card {
+  min-height: 64px; justify-content: center; padding: .5rem; border: 1px solid var(--brass-lo);
+  background: #2f2319; color: var(--brass-hi); font-family: var(--mono); font-size: 1.15rem;
+}
+button.vote-card[aria-pressed="true"] { border-color: var(--ok); background: #294536; color: #f0ffe9; box-shadow: inset 0 0 0 2px var(--ok); }
+button.vote-card:disabled { filter: none; }
+.vote-actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }
+.vote-actions > button { flex: 1 1 180px; }
+.host-controls { display: flex; gap: .75rem; flex: 2 1 360px; flex-wrap: wrap; }
+.host-controls button { flex: 1 1 170px; }
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .65rem; margin-top: 1rem; }
+.result { padding: .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--inset); }
+.result-name { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.result-value { display: block; margin-top: .2rem; color: var(--brass-hi); font-family: var(--mono); font-size: 1.5rem; }
+
 .status { display: inline-flex; align-items: center; gap: .4rem; font-size: .95rem; color: var(--muted); margin: 0 0 .75rem; }
 .dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 .status.off .dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
@@ -146,6 +168,8 @@ button:focus-visible, input:focus-visible, .linkbox:focus-visible { outline: 3px
 ul.roster { list-style: none; margin: 0; padding: 0; }
 ul.roster li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 ul.roster li:last-child { border-bottom: 0; }
+.participant-state { margin-left: auto; color: var(--muted); font-size: .82rem; }
+.participant-state.voted { color: var(--ok); }
 .avatar {
   display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%;
   background: var(--peach); color: var(--on-accent); font-family: var(--display); font-weight: 500; text-transform: uppercase;
@@ -169,4 +193,10 @@ ul.roster li:last-child { border-bottom: 0; }
   h2 { font-size: 2rem; }
   main { padding: 2rem 1rem; }
   .star { display: none; }
+}
+@media (max-width: 480px) {
+  .section-heading { display: block; }
+  .round-status { margin-top: .5rem; text-align: left; }
+  .vote-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vote-actions, .host-controls { display: grid; grid-template-columns: 1fr; }
 }
