@@ -3,6 +3,12 @@
 
   var BACKEND = "wss://planning-poker-backend-ymq7.onrender.com/ws";
   var ROOM_RE = /^[a-z0-9]{4,32}(-[a-z0-9]{4,32})*$/;
+  var DRINK_DECK = ["1", "2", "3", "5", "8", "13", "21"];
+  var DRINK_NAMES = {
+    clean: ["The Velvet Pour", "The Golden Measure", "The House Neat"],
+    chaotic: ["The Goblin's Breakfast", "The Regret Tornado", "The Fermented Hat"],
+    water: ["The Honest Water"]
+  };
   var SLOW_MS = 3000, TIMEOUT_MS = 20000;
   var MARK = "poker-was-in-room";
 
@@ -112,7 +118,8 @@
     var s = session = {
       roomId: roomId, name: name, token: ++counter, welcomed: false, userId: null, hostId: null,
       users: [], revealed: false, votes: null, selectedValue: null, confirmedValue: null, pendingValue: null,
-      timers: [], celebrationRevealed: null, celebrationTimer: null, leaving: false
+      timers: [], celebrationRevealed: null, celebrationTimer: null, drinkOutcome: null,
+      drinkUnvotedCount: null, leaving: false
     };
     $("create-btn").disabled = true;
     $("join-btn").disabled = true;
@@ -160,6 +167,7 @@
     } else if (msg.type === "state") {
       if (!s.welcomed) enterRoom(s);
       var prev = s.users;
+      var wasRevealed = s.revealed;
       s.hostId = msg.hostId;
       var nextUsers = Array.isArray(msg.users) ? msg.users : [];
       var sameParticipants = prev.length === nextUsers.length && prev.every(function (u) {
@@ -170,7 +178,13 @@
         !nextUsers.some(function (u) { return u.hasVoted; });
       s.users = nextUsers;
       s.revealed = msg.revealed === true;
-      s.votes = s.revealed && msg.votes && typeof msg.votes === "object" ? msg.votes : null;
+      s.votes = s.revealed && msg.votes && typeof msg.votes === "object" && !Array.isArray(msg.votes) ? msg.votes : null;
+      if (!s.revealed) {
+        s.drinkOutcome = null;
+        s.drinkUnvotedCount = null;
+      } else if (!wasRevealed) {
+        s.drinkUnvotedCount = nextUsers.filter(function (u) { return !u.hasVoted; }).length;
+      }
       if (resetDetected) {
         s.selectedValue = null;
         s.confirmedValue = null;
@@ -271,6 +285,8 @@
     s.selectedValue = null;
     s.confirmedValue = null;
     s.pendingValue = null;
+    s.drinkOutcome = null;
+    s.drinkUnvotedCount = null;
     renderRoster([]);
     renderVoting();
     renderResults();
@@ -545,7 +561,63 @@
       empty.className = "hint";
       empty.textContent = "No estimates were submitted this round.";
       results.appendChild(empty);
+      renderDrinkOutcome(s, "none");
+      return;
     }
+    renderDrinkOutcome(s, drinkOutcomeType(votes));
+  }
+
+  function drinkOutcomeType(votes) {
+    var ids = Object.keys(votes || {});
+    if (!ids.length) return "none";
+    var indexes = [];
+    for (var i = 0; i < ids.length; i++) {
+      var raw = typeof votes[ids[i]] === "string" ? votes[ids[i]].trim() : "";
+      if (raw === "?") return "water";
+      var index = DRINK_DECK.indexOf(raw);
+      if (index === -1) return "water";
+      indexes.push(index);
+    }
+    var min = Math.min.apply(Math, indexes);
+    var max = Math.max.apply(Math, indexes);
+    return max - min <= 1 ? "clean" : "chaotic";
+  }
+
+  function drinkName(s, type) {
+    if (s.drinkOutcome && s.drinkOutcome.type === type) return s.drinkOutcome.name;
+    var choices = DRINK_NAMES[type];
+    var name = choices[Math.floor(Math.random() * choices.length)];
+    s.drinkOutcome = { type: type, name: name };
+    return name;
+  }
+
+  function renderDrinkOutcome(s, type) {
+    var outcome = $("drink-outcome");
+    var art = {
+      clean: $("drink-clean-art"),
+      chaotic: $("drink-chaotic-art"),
+      water: $("drink-water-art")
+    };
+    outcome.hidden = type === "none";
+    Object.keys(art).forEach(function (key) {
+      if (key === type) art[key].removeAttribute("hidden");
+      else art[key].setAttribute("hidden", "");
+    });
+    if (type === "none") return;
+
+    var name = drinkName(s, type);
+    var messages = {
+      clean: "A clean pour: the table landed together.",
+      chaotic: "A chaotic cocktail: these estimates are all over the place.",
+      water: "A glass of water: at least one estimate was unknown."
+    };
+    var message = messages[type];
+    if (s.drinkUnvotedCount) {
+      var noun = s.drinkUnvotedCount === 1 ? "participant had" : "participants had";
+      message += " " + s.drinkUnvotedCount + " " + noun + " not voted when the reveal happened.";
+    }
+    $("drink-outcome-name").textContent = name;
+    $("drink-outcome-message").textContent = message;
   }
 
   function submitJoin(roomId) {
