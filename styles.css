@@ -226,8 +226,10 @@ button.vote-card.vote-unknown::before { display: none; }
   pointer-events: none; overflow-wrap: anywhere;
 }
 .celebration-glasses { font-size: 1.35rem; line-height: 1; }
+.disagreement-icon { font-size: 1.35rem; line-height: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .celebration-glasses { animation: raise-glasses 2s ease-in-out 2; }
+  .disagreement-icon { animation: mix-sparkle 1.2s ease-in-out 2; }
   .vote-grid.is-wobbly { position: relative; }
   .vote-grid.is-wobbly::before {
     content: ""; position: absolute; inset: 5%; pointer-events: none;
@@ -237,6 +239,10 @@ button.vote-card.vote-unknown::before { display: none; }
   .vote-grid.is-wobbly .vote-card { animation: wobble-card 2.4s ease-in-out infinite alternate; }
   .vote-grid.is-wobbly .vote-card:nth-child(even) { animation-delay: -1.2s; }
   .vote-grid.is-wobbly:focus-within .vote-card { animation-play-state: paused; }
+}
+@keyframes mix-sparkle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  50% { transform: rotate(35deg) scale(1.25); }
 }
 @keyframes raise-glasses {
   0%, 100% { transform: rotate(0) translateY(0); }

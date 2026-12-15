@@ -145,10 +145,13 @@
       <div class="actions">
         <button type="button" id="copy-btn">Copy link</button>
         <button type="button" id="qr-btn" aria-expanded="false" aria-controls="qr-panel">Show QR code</button>
+        <button type="button" id="sound-btn" aria-pressed="false" aria-describedby="sound-status">Sound effects</button>
         <button type="button" id="rejoin-btn" hidden>Rejoin room</button>
         <button type="button" id="leave-btn" class="secondary">Leave room</button>
       </div>
       <p id="copy-msg" class="hint" role="status"></p>
+      <p id="sound-status" class="hint" role="status">Sound effects are off. Turning them on plays a preview.</p>
+      <audio id="reaction-audio" preload="none"></audio>
       <div id="qr-panel" class="qr-panel" hidden>
         <p id="qr-message" class="hint" role="status"></p>
         <div id="qr-image"></div>
@@ -159,6 +162,10 @@
       <div id="progress-bar" class="progress-bar" aria-hidden="true"></div>
       <p id="progress-text" class="progress-text"></p>
       <p id="reveal-unvoted" class="hint" role="status"></p>
+      <div id="disagreement" class="celebration disagreement" hidden role="status" aria-live="polite">
+        <span class="disagreement-icon" aria-hidden="true">✦</span>
+        <span>Quite the mix! Time to compare notes.</span>
+      </div>
       <div id="drink-outcome" class="drink-outcome" hidden role="status" aria-live="polite" aria-atomic="true" aria-describedby="drink-outcome-message">
         <div class="drink-art" aria-hidden="true">
           <svg id="drink-clean-art" viewBox="0 0 96 96" hidden>
